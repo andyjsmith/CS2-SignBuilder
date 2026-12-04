@@ -36,7 +36,7 @@ namespace SignBuilder.Assemblies
                     for (var x = x0; x < x1; x++) if (pixels[y * w + x].a > 127) opaque++;
                     mask[c] = opaque * 2 > x1 - x0;
                 }
-                if (bands.Count > 0 && bands[^1].mask.SequenceEqual(mask)) bands[^1] = (bands[^1].y0, y + 1, mask);
+                if (bands.Count > 0 && bands[bands.Count - 1].mask.SequenceEqual(mask)) bands[bands.Count - 1] = (bands[bands.Count - 1].y0, y + 1, mask);
                 else bands.Add((y, y + 1, mask));
             }
 
