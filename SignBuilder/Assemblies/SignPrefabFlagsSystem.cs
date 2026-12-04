@@ -27,6 +27,9 @@ namespace SignBuilder.Assemblies
     {
         public const string kPrefix = "SignBuilder_A_";
 
+        /// <summary>The decal layer sign meshes take (see <see cref="KeepDecalQueue"/>): one the game counts as a decal receiver.</summary>
+        private const Game.Rendering.DecalLayers kSignDecalLayer = Game.Rendering.DecalLayers.Buildings;
+
         private PrefabSystem m_PrefabSystem;
         private EntityQuery m_CreatedPrefabs;
         private EntityQuery m_Hidden;
@@ -73,7 +76,46 @@ namespace SignBuilder.Assemblies
                 var data = EntityManager.GetComponentData<ObjectGeometryData>(entity);
                 data.m_Flags &= ~(Game.Objects.GeometryFlags.Overridable | Game.Objects.GeometryFlags.Brushable);
                 EntityManager.SetComponentData(entity, data);
+                if (prefab is ObjectGeometryPrefab sign) KeepDecalQueue(sign);
             }
+        }
+
+        /// <summary>
+        /// Keeps the sign's meshes in the game's decal-receiving render queue (game 1.7 and later).
+        ///
+        /// Sign faces are alpha-tested (SurfaceFactory.SignFace sets _AlphaCutoffEnable) on a template that is a plain
+        /// opaque material, so the game gives their batch material the template's queue, not an alpha-test queue,
+        /// while HDRP's material validation sets ZTest Equal for their GBuffer pass. Equal only passes for what the
+        /// depth prepass drew, and with deferred rendering that is alpha-test queues and decal-receiving queues
+        /// (2225 and up) only. Up to 1.6 sign materials kept the template's decal-receiving queue. Since 1.7 a mesh with no decal layer counts
+        /// as DecalLayers.Other, which receives no decals: ManagedBatchSystem moves its materials down to the plain
+        /// opaque queues (MaterialKey.DisableDecalReceptionForUntargetedLayer), the prepass skips them, and the faces
+        /// are never drawn (the steel, not alpha-tested, still is; the outline pass draws both). The game gives a
+        /// decal layer to the meshes of buildings, vehicles and creatures only (ObjectInitializeSystem), so signs
+        /// take the buildings' layer here, right after that system and before any batch is made for them.
+        /// </summary>
+        private void KeepDecalQueue(ObjectGeometryPrefab sign)
+        {
+            if (sign.m_Meshes == null) return;
+            foreach (var info in sign.m_Meshes)
+            {
+                if (info?.m_Mesh is not RenderPrefab mesh) continue;
+                SetDecalLayer(mesh);
+                if (!mesh.TryGet<LodProperties>(out var lods) || lods.m_LodMeshes == null) continue;
+                foreach (var lod in lods.m_LodMeshes)
+                {
+                    if (lod != null) SetDecalLayer(lod);
+                }
+            }
+        }
+
+        private void SetDecalLayer(RenderPrefab mesh)
+        {
+            if (!m_PrefabSystem.TryGetEntity(mesh, out var entity) || !EntityManager.HasComponent<MeshData>(entity)) return;
+            var data = EntityManager.GetComponentData<MeshData>(entity);
+            if ((data.m_DecalLayer & kSignDecalLayer) != 0) return;
+            data.m_DecalLayer |= kSignDecalLayer;
+            EntityManager.SetComponentData(entity, data);
         }
 
         /// <summary>
