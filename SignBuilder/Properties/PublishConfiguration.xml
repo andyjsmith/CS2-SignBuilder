@@ -56,7 +56,7 @@ included on GitHub)
 	<Screenshot Value="Properties/Screenshot6.png" />
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/sign-builder.1947897/" />
 	<ModVersion Value="1.0.4" />
-	<GameVersion Value="1.6.*" />
+	<GameVersion Value="1.7.*" />
 	<ChangeLog>
 Fixes:
 - Signs no longer disappear when a city is loaded. If roads were updated while the city loaded (some mods do this), the game hid signs overlapping a road. Signs already hidden this way come back the next time the city is loaded.
