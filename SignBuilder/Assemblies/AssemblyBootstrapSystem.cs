@@ -28,6 +28,9 @@ namespace SignBuilder.Assemblies
             s_Registered = true;
             AssemblyCleanup.SweepOrphans();
             var prefabs = new RuntimePrefabs();
+            SurfaceAsset donor = null;
+            try { donor = SignBuilderRuntime.Donor(prefabs); }
+            catch (System.Exception e) { Mod.log.Warn($"Sign faces: no donor surface, faces not checked: {e.Message}"); }
             int ok = 0, missing = 0;
             foreach (var record in AssemblyLibrary.All)
             {
@@ -46,6 +49,8 @@ namespace SignBuilder.Assemblies
                     missing++;
                     continue;
                 }
+                // Faces made before 1.0.5 move to the alpha-test template here, before any batch is made for them.
+                if (donor != null) for (var i = 1; i < surfaces.Count; i++) FaceMaterials.Upgrade(surfaces[i], donor);
                 var b = record.Bounds;
                 var bounds = new Bounds3(new float3(b[0], b[1], b[2]), new float3(b[3], b[4], b[5]));
                 (GeometryAsset, int, int)? lod = null;
@@ -57,6 +62,7 @@ namespace SignBuilder.Assemblies
                 ok++;
             }
             Mod.log.Info($"Registered {ok} sign assemblies before load ({missing} with missing assets)");
+            if (FaceMaterials.Upgraded > 0) Mod.log.Info($"Sign faces: moved {FaceMaterials.Upgraded} face materials to the alpha-test template");
         }
 
         protected override void OnUpdate()
