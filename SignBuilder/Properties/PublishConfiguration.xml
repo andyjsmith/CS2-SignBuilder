@@ -55,12 +55,13 @@ included on GitHub)
 	<Screenshot Value="Properties/Screenshot5.png" />
 	<Screenshot Value="Properties/Screenshot6.png" />
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/sign-builder.1947897/" />
-	<ModVersion Value="1.0.4" />
-	<GameVersion Value="1.6.*" />
+	<ModVersion Value="1.0.5" />
+	<GameVersion Value="1.7.*" />
 	<ChangeLog>
 Fixes:
-- Signs no longer disappear when a city is loaded. If roads were updated while the city loaded (some mods do this), the game hid signs overlapping a road. Signs already hidden this way come back the next time the city is loaded.
-- Saving a city while its signs are still being rebuilt after loading (a city shared from another PC, or after "Delete unused sign structures") no longer loses the signs that were not rebuilt yet.
+- Sign faces show again on game version 1.7. Since that update only the posts, frames and backs of signs were drawn, and a face showed only while hovered. Signs you have already built are fixed the next time a city loads, without rebuilding them.
+- The sign renderer starts at its full size, which avoids a crash with some graphics drivers when a city loads.
+- The toolbar icon no longer logs an error when the game shows its UI before a city has loaded.
 	</ChangeLog>
 	<ExternalLink Type="github" Url="https://github.com/andyjsmith/CS2-SignBuilder" />
 	<AccessLevel Value="Public" />
