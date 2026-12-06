@@ -174,6 +174,1101 @@
       "wideFont": "RG2014C",
       "wide": 1.25,
       "default": "2"
+    },
+    "US:AL": {
+      "label": "Alabama",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_al.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.2,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_al_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.205
+      }
+    },
+    "US:AK": {
+      "label": "Alaska",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ak.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.439,
+      "top": 0.093,
+      "dx": 0.1,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.301,
+        "top": 0.162,
+        "dx": 0.1
+      }
+    },
+    "US:AZ": {
+      "label": "Arizona",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_az.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.439,
+      "top": 0.255,
+      "dx": 0.025,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_az_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.417,
+        "top": 0.267,
+        "dx": 0.02
+      }
+    },
+    "US:AR": {
+      "label": "Arkansas",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ar.svg",
+      "aspect": 1.05,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.25,
+      "dx": -0.024,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ar_wide.svg",
+      "wide": 1.238,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.255,
+        "dx": -0.019
+      }
+    },
+    "US:CA": {
+      "label": "California",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ca.svg",
+      "aspect": 1,
+      "fg": "#ffffff",
+      "num": 0.405,
+      "top": 0.347,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ca_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.394,
+        "top": 0.353
+      }
+    },
+    "US:CO": {
+      "label": "Colorado",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_co.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.425,
+      "top": 0.475,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.37,
+        "top": 0.502
+      }
+    },
+    "US:CT": {
+      "label": "Connecticut",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ct.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ct_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:DE": {
+      "label": "Delaware",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_de.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.448,
+      "top": 0.276,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_de_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.415,
+        "top": 0.292
+      }
+    },
+    "US:DC": {
+      "label": "District of Columbia",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_dc.svg",
+      "aspect": 0.8,
+      "num": 0.25,
+      "top": 0.51,
+      "fg": "#000000",
+      "font": "RG2014D",
+      "default": "1"
+    },
+    "US:FL": {
+      "label": "Florida",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_fl.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.325,
+      "dx": -0.063,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_fl_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.428,
+        "top": 0.336,
+        "dx": -0.05
+      }
+    },
+    "US:GA": {
+      "label": "Georgia",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ga.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.439,
+      "top": 0.305,
+      "dx": -0.025,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ga_wide.svg",
+      "wide": 1.3,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.305,
+        "dx": -0.019
+      }
+    },
+    "US:HI": {
+      "label": "Hawaii",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_hi.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.428,
+      "top": 0.386,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_hi_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.399,
+        "top": 0.4
+      }
+    },
+    "US:ID": {
+      "label": "Idaho",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_id.svg",
+      "aspect": 1,
+      "fg": "#ffffff",
+      "num": 0.439,
+      "top": 0.093,
+      "dx": 0.1,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_id_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.417,
+        "top": 0.104,
+        "dx": 0.08
+      }
+    },
+    "US:IL": {
+      "label": "Illinois",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_il.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_il_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:IN": {
+      "label": "Indiana",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_in.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_in_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:IA": {
+      "label": "Iowa",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ia.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.448,
+      "top": 0.276,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ia_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.415,
+        "top": 0.292
+      }
+    },
+    "US:KS": {
+      "label": "Kansas",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ks.svg",
+      "aspect": 1,
+      "num": 0.36,
+      "top": 0.31,
+      "wideImg": "shields/states/us_ks_wide.svg",
+      "wide": 1.25,
+      "fg": "#000000",
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1"
+    },
+    "US:KY": {
+      "label": "Kentucky",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ky.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.448,
+      "top": 0.276,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ky_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.415,
+        "top": 0.292
+      }
+    },
+    "US:LA": {
+      "label": "Louisiana",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_la.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.375,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_la_wide.svg",
+      "wide": 1.3
+    },
+    "US:ME": {
+      "label": "Maine",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_me.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_me_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:MD": {
+      "label": "Maryland",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_md.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.375,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_md_wide.svg",
+      "wide": 1.25
+    },
+    "US:MA": {
+      "label": "Massachusetts",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ma.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ma_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:MI": {
+      "label": "Michigan",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_mi.svg",
+      "aspect": 0.833,
+      "fg": "#000000",
+      "num": 0.326,
+      "top": 0.337,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_mi_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.299,
+        "top": 0.351
+      }
+    },
+    "US:MN": {
+      "label": "Minnesota",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_mn.svg",
+      "aspect": 1,
+      "fg": "#ffffff",
+      "num": 0.405,
+      "top": 0.397,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_mn_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.394,
+        "top": 0.403
+      }
+    },
+    "US:MS": {
+      "label": "Mississippi",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ms.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.448,
+      "top": 0.276,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ms_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.415,
+        "top": 0.292
+      }
+    },
+    "US:MO": {
+      "label": "Missouri",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_mo.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.405,
+      "top": 0.222,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_mo_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.394,
+        "top": 0.228
+      }
+    },
+    "US:MT": {
+      "label": "Montana",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_mt.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_mt_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:NE": {
+      "label": "Nebraska",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ne.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.421,
+      "top": 0.239,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ne_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.404,
+        "top": 0.248
+      }
+    },
+    "US:NV": {
+      "label": "Nevada",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_nv.svg",
+      "aspect": 0.75,
+      "fg": "#000000",
+      "num": 0.321,
+      "top": 0.137,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.259,
+        "top": 0.137
+      }
+    },
+    "US:NH": {
+      "label": "New Hampshire",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_nh.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.25,
+      "dx": 0.05,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_nh_wide.svg",
+      "wide": 1.3,
+      "onWide": {
+        "num": 0.45,
+        "top": 0.25,
+        "dx": 0.038
+      }
+    },
+    "US:NJ": {
+      "label": "New Jersey",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_nj.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.448,
+      "top": 0.276,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_nj_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.415,
+        "top": 0.292
+      }
+    },
+    "US:NM": {
+      "label": "New Mexico",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_nm.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.336,
+      "top": 0.332,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_nm_wide.svg",
+      "wide": 1.32,
+      "onWide": {
+        "num": 0.347,
+        "top": 0.326
+      }
+    },
+    "US:NY": {
+      "label": "New York",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ny.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ny_wide.svg",
+      "wide": 1.3
+    },
+    "US:NC": {
+      "label": "North Carolina",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_nc.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.37,
+      "top": 0.315,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_nc_wide.svg",
+      "wide": 1.042,
+      "onWide": {
+        "num": 0.299,
+        "top": 0.351
+      }
+    },
+    "US:ND": {
+      "label": "North Dakota",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_nd.svg",
+      "aspect": 1.35,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "dx": -0.056,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_nd_wide.svg",
+      "wide": 1.296,
+      "onWide": {
+        "num": 0.45,
+        "top": 0.275,
+        "dx": -0.043
+      }
+    },
+    "US:OH": {
+      "label": "Ohio",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_oh.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.225,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_oh_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.23
+      }
+    },
+    "US:OK": {
+      "label": "Oklahoma",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ok.svg",
+      "aspect": 1,
+      "num": 0.31,
+      "top": 0.39,
+      "dx": 0.135,
+      "wideImg": "shields/states/us_ok_wide.svg",
+      "wide": 1.25,
+      "fg": "#000000",
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "onWide": {
+        "num": 0.3,
+        "top": 0.39,
+        "dx": 0.145
+      }
+    },
+    "US:OR": {
+      "label": "Oregon",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_or.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.2,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_or_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.434,
+        "top": 0.208
+      }
+    },
+    "US:PA": {
+      "label": "Pennsylvania",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_pa.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_pa_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:RI": {
+      "label": "Rhode Island",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ri.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_ri_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:SC": {
+      "label": "South Carolina",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_sc.svg",
+      "aspect": 1.25,
+      "fg": "#003f87",
+      "num": 0.45,
+      "top": 0.35,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C"
+      }
+    },
+    "US:SD": {
+      "label": "South Dakota",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_sd.svg",
+      "aspect": 1.15,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.225,
+      "dx": -0.022,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_sd_wide.svg",
+      "wide": 1.217,
+      "onWide": {
+        "num": 0.45,
+        "top": 0.225,
+        "dx": -0.018
+      }
+    },
+    "US:TN": {
+      "label": "Tennessee",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_tn.svg",
+      "aspect": 1.25,
+      "num": 0.5,
+      "top": 0.1,
+      "fg": "#000000",
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C"
+      }
+    },
+    "US:TN:secondary": {
+      "label": "Tennessee secondary",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_tn_secondary.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.376,
+      "top": 0.218,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_tn_secondary_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.344,
+        "top": 0.218
+      }
+    },
+    "US:TX": {
+      "label": "Texas",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_tx.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_tx_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:UT": {
+      "label": "Utah",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_ut.svg",
+      "aspect": 1,
+      "num": 0.34,
+      "top": 0.28,
+      "fg": "#000000",
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.28,
+        "top": 0.32
+      }
+    },
+    "US:VT": {
+      "label": "Vermont",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_vt.svg",
+      "aspect": 1,
+      "fg": "#006747",
+      "num": 0.45,
+      "top": 0.35,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_vt_wide.svg",
+      "wide": 1.3
+    },
+    "US:VA": {
+      "label": "Virginia",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_va.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.175,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_va_wide.svg",
+      "wide": 1.25
+    },
+    "US:WA": {
+      "label": "Washington",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_wa.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.387,
+      "top": 0.206,
+      "dx": -0.025,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.301,
+        "top": 0.25,
+        "dx": -0.025
+      }
+    },
+    "US:WV": {
+      "label": "West Virginia",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_wv.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_wv_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:WI": {
+      "label": "Wisconsin",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_wi.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.2,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_wi_wide.svg",
+      "wide": 1.3
+    },
+    "US:WY": {
+      "label": "Wyoming",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_wy.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_wy_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "US:AS": {
+      "label": "American Samoa",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_as.svg",
+      "aspect": 1.15,
+      "fg": "#ffffff",
+      "num": 0.425,
+      "top": 0.475,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.347,
+        "top": 0.514
+      }
+    },
+    "US:GU": {
+      "label": "Guam",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_gu.svg",
+      "aspect": 0.708,
+      "fg": "#ffffff",
+      "num": 0.357,
+      "top": 0.322,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_gu_wide.svg",
+      "wide": 1.235,
+      "onWide": {
+        "num": 0.321,
+        "top": 0.339
+      }
+    },
+    "US:MP": {
+      "label": "Northern Mariana Islands",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_mp.svg",
+      "aspect": 1.05,
+      "fg": "#000000",
+      "num": 0.439,
+      "top": 0.28,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_mp_wide.svg",
+      "wide": 1.286
+    },
+    "US:PR": {
+      "label": "Puerto Rico",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_pr.svg",
+      "aspect": 1,
+      "fg": "#ffffff",
+      "num": 0.45,
+      "top": 0.175,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_pr_wide.svg",
+      "wide": 1.25
+    },
+    "US:PR:secondary": {
+      "label": "Puerto Rico secondary",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_pr_secondary.svg",
+      "aspect": 1,
+      "fg": "#ffcd00",
+      "num": 0.387,
+      "top": 0.294,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_pr_secondary_wide.svg",
+      "wide": 1.25
+    },
+    "US:PR:tertiary": {
+      "label": "Puerto Rico tertiary",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_pr_tertiary.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.448,
+      "top": 0.276,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_pr_tertiary_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.415,
+        "top": 0.292
+      }
+    },
+    "US:VI": {
+      "label": "U.S. Virgin Islands",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_vi.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.448,
+      "top": 0.276,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/us_vi_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.415,
+        "top": 0.292
+      }
+    },
+    "US:TX:FM": {
+      "label": "Texas Farm to Market",
+      "group": "States",
+      "shape": "img",
+      "img": "shields/states/us_tx_fm.svg",
+      "aspect": 1.038,
+      "fg": "#000000",
+      "num": 0.303,
+      "top": 0.291,
+      "dx": 0.056,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.269,
+        "top": 0.308,
+        "dx": 0.056
+      }
     }
   },
   "exitTab": {

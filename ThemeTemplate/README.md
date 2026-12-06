@@ -122,15 +122,17 @@ Each entry is one kind of plate. The key (`"M"`) is stored in signs, and `label`
 | `img` | Artwork file for `img` plates (SVG or PNG), relative to the theme folder |
 | `wideImg` | Optional artwork for three-character numbers on `img` plates (drawn `wide` × as wide) |
 | `onLight` | Settings that replace these on light backgrounds (white, yellow), e.g. `{ "img": "…", "wideImg": "…" }` for outlined artwork |
-| `onWide` | Settings that replace these for three-character numbers, e.g. `{ "num": 0.5, "top": 0.25 }` for a larger number |
+| `onWide` | Settings that replace these for three-character numbers, e.g. `{ "num": 0.5, "top": 0.25 }` for a larger number, or `{ "font": "…" }` for a narrower font |
 | `aspect` | Width ÷ height of `img` and `ellipse` plates |
 | `bg`, `fg`, `border`, `borderWidth` | Plate color, number color, optional border color and width (`borderWidth` × height) |
 | `num` | Number height × plate height |
 | `top` | Where the number sits on `img` plates: its top, × plate height |
-| `font`, `wideFont`, `wide` | Number font. Three-digit numbers use `wideFont` and `wide` (width × that) on `img` plates |
+| `dx` | Moves the number right by this × plate width on `img` plates (artwork whose number area is off center) |
+| `font`, `wideFont`, `wide` | Number font. On `img` plates with `wide`, three-digit numbers are drawn `wide` × as wide, in `wideFont` |
 | `prefix` | Text before the number, such as `"A "` or `"E "` |
 | `radius`, `padX`, `minAspect` | Corner radius, side padding and minimum width ÷ height of `rect` plates (all × height) |
 | `default` | Number a new plate starts with |
+| `group` | For long lists: the plate goes under that category (such as `"States"`) in the shield picker. A theme with any grouped plate offers its plates in the picker (with search) instead of as buttons, its other plates under "Routes" |
 
 ### Arrows and symbols
 

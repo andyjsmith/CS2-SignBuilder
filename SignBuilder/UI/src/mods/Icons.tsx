@@ -117,10 +117,12 @@ export const ExitOnlyIcon = (props: { arrows: number }) => (
 );
 
 /** A theme's route plate as a small icon: its artwork, or a colored plate with its prefix. */
-export const ThemeShieldIcon = (props: { theme?: { base: string; def: any }; network: string }) => {
+export const ThemeShieldIcon = (props: { theme?: { base: string; def: any }; network: string; size?: number }) => {
   const s = props.theme?.def?.shields?.[props.network];
   if (!s) return <span>{props.network}</span>;
-  if (s.img) return <img src={props.theme!.base + s.img} style={{ width: "22rem", height: "22rem" }} />;
+  const size = props.size ?? 22;
+  // Artwork keeps its shape (a wider plate is drawn at the icon's height).
+  if (s.img) return <img src={props.theme!.base + s.img} style={{ width: `${Math.round(size * (s.aspect ?? 1))}rem`, height: `${size}rem` }} />;
   if (s.shape === "ellipse") return <div style={{ width: "24rem", height: "18rem", borderRadius: "50%", backgroundColor: s.bg ?? "#fff", border: `2rem solid ${s.border ?? "#000"}` }} />;
   const label = ((s.prefix ?? "") + (s.default ?? "")).trim() || props.network;
   return (

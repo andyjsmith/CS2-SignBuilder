@@ -155,6 +155,11 @@ namespace SignBuilder.Tests
                 yield return RunSymbolsE2E();
                 yield break;
             }
+            if (m_Mode == "shields-e2e")
+            {
+                yield return RunShieldsE2E();
+                yield break;
+            }
             if (m_Mode == "fade")
             {
                 yield return RunFade();

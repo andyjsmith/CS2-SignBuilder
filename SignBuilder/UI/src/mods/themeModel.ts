@@ -3,7 +3,8 @@ import { Design, Item, clone } from "./designModel";
 // Sign themes (see Resources/Themes/<id>/theme.json): everything country-specific the editor offers.
 
 export type ThemeFont = { family: string; label?: string; hidden?: boolean };
-export type ThemeShield = { label?: string; shape?: string; img?: string; bg?: string; fg?: string; border?: string; prefix?: string; default?: string };
+/** <group>: the plate's category in the shield picker (e.g. "States"); a theme with grouped plates offers the picker instead of buttons. */
+export type ThemeShield = { label?: string; group?: string; shape?: string; img?: string; bg?: string; fg?: string; border?: string; prefix?: string; default?: string };
 export type ThemeDef = {
   id: string;
   name?: string;

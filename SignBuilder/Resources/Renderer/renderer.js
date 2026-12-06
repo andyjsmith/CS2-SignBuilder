@@ -244,8 +244,11 @@
     if (def.onLight && isLight(ctx.bg)) over(def.onLight);
     var h = item.height || DEFAULTS.shieldHeight;
     var number = (def.prefix || "") + String(item.number != null ? item.number : "");
-    var wide = (String(item.number || "").length >= 3 && def.wide) || 1;
-    if (wide > 1 && def.onWide) over(def.onWide);
+    // Three-character numbers take "onWide" (which can set their "font"); on plates with "wide", also the wider
+    // artwork and "wideFont" (1.0's rule, kept so themes made for 1.0 draw as they did).
+    var long = String(item.number || "").length >= 3;
+    var wide = (long && def.wide) || 1;
+    if (long && def.onWide) over(def.onWide);
     var font = (wide > 1 && def.wideFont) || def.font || ctx.font;
     var shape = def.shape || (def.img ? "img" : "rect");
     // Three-character numbers are drawn smaller on artwork that has no wide version (it is stretched, not widened).
@@ -290,7 +293,8 @@
     }
     var m = metrics(font);
     var num = el("div", "sb-num", {
-      width: px(w), top: px(h * (def.top != null ? def.top : 0.3) + nh * m.offset),
+      // "dx": the number's center moved right by this fraction of the plate's width (artwork whose number box is off center).
+      width: px(w), left: px(w * (def.dx || 0)), top: px(h * (def.top != null ? def.top : 0.3) + nh * m.offset),
       fontFamily: quoted(font), fontWeight: m.weight, fontSize: px(nh * m.scale), lineHeight: px(nh), height: px(nh), color: def.fg || def.color || "#000000",
     });
     num.textContent = number;

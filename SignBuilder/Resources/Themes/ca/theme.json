@@ -80,14 +80,17 @@
       "label": "Ontario King's Highway",
       "shape": "img",
       "img": "shields/ontario.svg",
-      "aspect": 1.0,
+      "aspect": 0.63,
       "fg": "#000000",
-      "num": 0.42,
-      "top": 0.32,
+      "num": 0.35,
+      "top": 0.38,
       "default": "401",
       "font": "RG2014D",
-      "wide": 1.25,
-      "wideFont": "RG2014C"
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.3,
+        "top": 0.41
+      }
     },
     "QC": {
       "label": "Quebec autoroute",
@@ -106,12 +109,431 @@
       "label": "Trans-Canada Highway",
       "shape": "img",
       "img": "shields/tch.svg",
-      "aspect": 1.0,
-      "fg": "#ffffff",
-      "num": 0.34,
-      "top": 0.38,
+      "aspect": 0.744,
+      "fg": "#00674e",
+      "num": 0.23,
+      "top": 0.372,
+      "font": "RG2014D",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.17,
+        "top": 0.408
+      },
+      "default": "1"
+    },
+    "TCH:BC": {
+      "label": "Trans-Canada (British Columbia)",
+      "group": "Trans-Canada",
+      "shape": "img",
+      "img": "shields/tch_bc.svg",
+      "aspect": 0.75,
+      "fg": "#00674e",
+      "num": 0.23,
+      "top": 0.372,
+      "font": "RG2014D",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.17,
+        "top": 0.408
+      },
+      "default": "1"
+    },
+    "TCH:NL": {
+      "label": "Trans-Canada (Newfoundland)",
+      "group": "Trans-Canada",
+      "shape": "img",
+      "img": "shields/tch_nl.svg",
+      "aspect": 0.75,
+      "fg": "#00674e",
+      "num": 0.25,
+      "top": 0.327,
+      "font": "RG2014D",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.18,
+        "top": 0.369
+      },
+      "default": "1"
+    },
+    "TCH:QC": {
+      "label": "Transcanadienne (Québec)",
+      "group": "Trans-Canada",
+      "shape": "img",
+      "img": "shields/tch_qc.svg",
+      "aspect": 0.744,
+      "fg": "#00674e",
+      "num": 0.23,
+      "top": 0.372,
+      "font": "RG2014D",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.17,
+        "top": 0.408
+      },
+      "default": ""
+    },
+    "CA:AB": {
+      "label": "Alberta",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_ab.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.175,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
       "default": "1",
-      "font": "RG2014D"
+      "wideImg": "shields/states/ca_ab_wide.svg",
+      "wide": 1.25
+    },
+    "CA:AB:secondary": {
+      "label": "Alberta secondary",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_ab_secondary.svg",
+      "aspect": 1.5,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C"
+      }
+    },
+    "CA:BC": {
+      "label": "British Columbia",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_bc.svg",
+      "aspect": 1,
+      "fg": "#003f87",
+      "num": 0.45,
+      "top": 0.3,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_bc_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.305
+      }
+    },
+    "CA:MB": {
+      "label": "Manitoba",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_mb.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.175,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_mb_wide.svg",
+      "wide": 1.25
+    },
+    "CA:MB:PR": {
+      "label": "Manitoba provincial road",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_mb_pr.svg",
+      "aspect": 1.5,
+      "fg": "#ffffff",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C"
+      }
+    },
+    "CA:NB": {
+      "label": "New Brunswick",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_nb.svg",
+      "aspect": 1.1,
+      "fg": "#000000",
+      "num": 0.439,
+      "top": 0.28,
+      "dx": -0.023,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.301,
+        "top": 0.35,
+        "dx": -0.023
+      }
+    },
+    "CA:NB:secondary": {
+      "label": "New Brunswick collector",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_nb_secondary.svg",
+      "aspect": 1.1,
+      "fg": "#000000",
+      "num": 0.439,
+      "top": 0.28,
+      "dx": -0.023,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.301,
+        "top": 0.35,
+        "dx": -0.023
+      }
+    },
+    "CA:NB:tertiary": {
+      "label": "New Brunswick local",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_nb_tertiary.svg",
+      "aspect": 1.1,
+      "fg": "#000000",
+      "num": 0.439,
+      "top": 0.28,
+      "dx": -0.023,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.301,
+        "top": 0.35,
+        "dx": -0.023
+      }
+    },
+    "CA:NL": {
+      "label": "Newfoundland and Labrador",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_nl.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_nl_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "CA:NS:H": {
+      "label": "Nova Scotia 100-series",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_ns_h.svg",
+      "aspect": 1,
+      "fg": "#ffffff",
+      "num": 0.45,
+      "top": 0.175,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_ns_h_wide.svg",
+      "wide": 1.25
+    },
+    "CA:NS:T": {
+      "label": "Nova Scotia trunk",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_ns_t.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.25,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_ns_t_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.255
+      }
+    },
+    "CA:NS:R": {
+      "label": "Nova Scotia route",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_ns_r.svg",
+      "aspect": 1,
+      "fg": "#ffffff",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_ns_r_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "CA:NT": {
+      "label": "Northwest Territories",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_nt.svg",
+      "aspect": 0.909,
+      "fg": "#ffffff",
+      "num": 0.45,
+      "top": 0.411,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.337,
+        "top": 0.468
+      }
+    },
+    "CA:ON:secondary": {
+      "label": "Ontario secondary",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_on_secondary.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.421,
+      "top": 0.339,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_on_secondary_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.404,
+        "top": 0.348
+      }
+    },
+    "CA:ON:tertiary": {
+      "label": "Ontario tertiary",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_on_tertiary.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_on_tertiary_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
+    },
+    "CA:PE": {
+      "label": "Prince Edward Island",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_pe.svg",
+      "aspect": 1,
+      "fg": "#000000",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.37,
+        "top": 0.315
+      }
+    },
+    "CA:QC:R": {
+      "label": "Quebec route",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_qc_r.svg",
+      "aspect": 1.05,
+      "fg": "#ffffff",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.394,
+        "top": 0.303
+      }
+    },
+    "CA:SK": {
+      "label": "Saskatchewan",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_sk.svg",
+      "aspect": 1,
+      "fg": "#ffffff",
+      "num": 0.45,
+      "top": 0.175,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_sk_wide.svg",
+      "wide": 1.25
+    },
+    "CA:SK:secondary": {
+      "label": "Saskatchewan secondary",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_sk_secondary.svg",
+      "aspect": 0.909,
+      "fg": "#006747",
+      "num": 0.409,
+      "top": 0.5,
+      "font": "RG2014D",
+      "default": "1",
+      "onWide": {
+        "font": "RG2014C",
+        "num": 0.337,
+        "top": 0.536
+      }
+    },
+    "CA:SK:tertiary": {
+      "label": "Saskatchewan tertiary",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_sk_tertiary.svg",
+      "aspect": 1,
+      "fg": "#003f87",
+      "num": 0.45,
+      "top": 0.175,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_sk_tertiary_wide.svg",
+      "wide": 1.25
+    },
+    "CA:YT": {
+      "label": "Yukon",
+      "group": "Provinces",
+      "shape": "img",
+      "img": "shields/states/ca_yt.svg",
+      "aspect": 1,
+      "fg": "#bf2033",
+      "num": 0.45,
+      "top": 0.275,
+      "font": "RG2014D",
+      "wideFont": "RG2014C",
+      "default": "1",
+      "wideImg": "shields/states/ca_yt_wide.svg",
+      "wide": 1.25,
+      "onWide": {
+        "num": 0.44,
+        "top": 0.28
+      }
     }
   },
   "exitTab": {

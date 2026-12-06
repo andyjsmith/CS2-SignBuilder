@@ -2,7 +2,7 @@
 
 A Cities: Skylines II code mod for designing road signs in game and placing them standalone or on
 gantries. Signs come in themes (one per country or style): United States (MUTCD guide signs with
-Interstate, US and state shields, exit tabs and EXIT ONLY panels), Canada, Germany, United Kingdom,
+Interstate, US and every state's route shields, exit tabs and EXIT ONLY panels), Canada, Germany, United Kingdom,
 Nordic (Norway and Sweden), France, Netherlands, Italy, Switzerland, Poland, Russia, Japan, China and
 Australia.
 Players can add their own themes and templates as files, or publish them as mods.
@@ -126,7 +126,11 @@ folder, so players only subscribe to the theme pack. A folder with the same id i
 ## Credits
 
 - Roadgeek 2014 fonts by Sammi De Guzman (MIT), `Resources/Themes/us/fonts/LICENSE-roadgeek.txt`
-- Interstate and US route shield shapes from OpenStreetMap Americana (CC0)
+- Interstate and US route shield shapes, and every US state, territory and Canadian province's route shields, from
+  OpenStreetMap Americana (CC0), with the District of Columbia, Kansas, Tennessee and Utah shields from Wikimedia Commons
+  (public domain)
+- Trans-Canada Highway and Ontario King's Highway shields from Wikimedia Commons (public domain; the Newfoundland
+  Trans-Canada shield by RCraig09, CC BY-SA 4.0)
 - Alte DIN 1451 Mittelschrift by Peter Wiegel (SIL OFL 1.1), Germany theme
 - Transport Medium, Transport Heavy and Motorway Permanent from roads.org.uk: Crown Copyright, Open
   Government Licence v1.0, United Kingdom theme

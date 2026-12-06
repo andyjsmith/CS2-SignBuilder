@@ -154,6 +154,11 @@
 .symbolCell, .symbolCellOn { display: flex; align-items: center; justify-content: center; width: 46rem; height: 46rem; margin: 0 4rem 4rem 0; border-radius: 4rem; background-color: rgba(0, 107, 69, 0.85); }
 .symbolCell:hover { background-color: rgba(0, 140, 90, 0.95); }
 .symbolCellOn { background-color: rgba(80, 160, 255, 0.6); }
+/* Shield picker cells: the plate with its name under it. */
+.shieldCell, .shieldCellOn { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 72rem; height: 64rem; margin: 0 4rem 4rem 0; border-radius: 4rem; background-color: rgba(0, 107, 69, 0.85); }
+.shieldCell:hover { background-color: rgba(0, 140, 90, 0.95); }
+.shieldCellOn { background-color: rgba(80, 160, 255, 0.6); }
+.shieldCaption { margin-top: 3rem; width: 68rem; font-size: 10rem; line-height: 12rem; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #ffffff; }
 .symbolEmpty { padding: 10rem 0; font-size: 13rem; color: rgba(255, 255, 255, 0.7); }
 /* --- wrapped rows (Controls.Flow): rows are measured and laid out explicitly, since a wrapped flex row does not grow in Gameface --- */
 .flow { display: flex; flex-direction: column; align-items: flex-start; align-self: stretch; }

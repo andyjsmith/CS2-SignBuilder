@@ -8,7 +8,7 @@ import { Design, Item, clone, duplicateItem, getItem, insertItem, kindOf, remove
 import { PartsList } from "./PartsList";
 import { SignPreview, useRenderer } from "./SignPreview";
 import { Template, TemplateLibrary } from "./TemplateLibrary";
-import { LibrarySymbol, SymbolLibrary, Theme, baseParts, blankFor, convertDesign, themeOf } from "./themeModel";
+import { LibrarySymbol, SymbolLibrary, Theme, ThemeShield, baseParts, blankFor, convertDesign, themeOf } from "./themeModel";
 import styles from "./SignEditor.module.scss";
 
 /** An arrow's style ("" for straight arrows): lane arrows saved before there were styles have none. */
@@ -265,6 +265,74 @@ const SymbolPicker = (props: {
   );
 };
 
+/**
+ * Picks a route plate from a theme with long lists of them (the US states, Canadian provinces): the theme's main plates
+ * under "Routes", each "group" of plates in its own category, and search by name. Drawn like the symbol picker.
+ */
+const ShieldPicker = (props: { theme: Theme; value?: string; onPick: (network: string) => void; onClose: () => void }) => {
+  const shields = Object.entries(props.theme.def.shields ?? {});
+  const MAIN = "Routes";
+  const categoryOf = (s: ThemeShield) => s.group ?? MAIN;
+  const categories = Array.from(new Set(shields.map(([, s]) => categoryOf(s))));
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<string>(() => {
+    const s = props.value ? props.theme.def.shields?.[props.value] : undefined;
+    return s ? categoryOf(s) : categories[0];
+  });
+  const term = search.trim().toLowerCase();
+  const byLabel = (a: [string, ThemeShield], b: [string, ThemeShield]) => (a[1].label ?? a[0]).localeCompare(b[1].label ?? b[0]);
+  const list = term
+    ? shields.filter(([id, s]) => (s.label ?? "").toLowerCase().includes(term) || id.toLowerCase().includes(term)).sort(byLabel)
+    // Groups are alphabetical; the main plates keep the theme's order (Interstate, US route, ...).
+    : category === MAIN ? shields.filter(([, s]) => !s.group) : shields.filter(([, s]) => s.group === category).sort(byLabel);
+  const cells = list.map(([id, s]) => (
+    <div key={id} className={id === props.value ? styles.shieldCellOn : styles.shieldCell} title={s.label ?? id}
+      onClick={() => { props.onPick(id); props.onClose(); }}>
+      <ThemeShieldIcon theme={props.theme} network={id} size={34} />
+      <div className={styles.shieldCaption}>{s.label ?? id}</div>
+    </div>
+  ));
+  return (
+    <div className={styles.confirmShade} onClick={props.onClose}>
+    <div className={`${styles.dialog} ${styles.symbolDialog}`} onClick={(e) => e.stopPropagation()}>
+      <div className={styles.dialogHeader}>
+        <div className={styles.dialogTitle}>Choose a route shield</div>
+        <div className={styles.dialogHeaderSpace} />
+        <div className={styles.dialogClose} title="Close" onClick={props.onClose} />
+      </div>
+      <div className={styles.symbolTop}>
+        <div className={styles.symbolSearch}><TextBox value={search} placeholder="Search" onChange={setSearch} /></div>
+      </div>
+      <div className={styles.symbolBody}>
+        {!term && (
+          <div className={styles.symbolCategories}>
+            {categories.map((c) => <div key={c} className={c === category ? styles.choiceOn : styles.choice} onClick={() => setCategory(c)}>{c}</div>)}
+          </div>
+        )}
+        <Scrollable vertical trackVisibility="scrollable" className={styles.symbolGrid}>
+          {/* Rows of six: a wrapped flex row does not grow in Gameface. */}
+          {Array.from({ length: Math.ceil(cells.length / 6) }, (_, r) => <div key={r} className={styles.symbolCells}>{cells.slice(r * 6, r * 6 + 6)}</div>)}
+          {cells.length === 0 && <div className={styles.symbolEmpty}>No route shield matches.</div>}
+        </Scrollable>
+      </div>
+    </div>
+    </div>
+  );
+};
+
+/** The shield part's route, in a theme with grouped plates: the chosen plate and its name; opens the shield picker. */
+const ShieldField = (props: { item: Item; theme?: Theme; onOpen: () => void }) => {
+  const s = props.theme?.def.shields?.[props.item.network];
+  return (
+    <Field label="Route">
+      <div className={styles.symbolButton} onClick={props.onOpen}>
+        <ThemeShieldIcon theme={props.theme} network={props.item.network} size={28} />
+        <div className={styles.symbolButtonText}>{s ? s.label ?? props.item.network : "Choose route shield…"}</div>
+      </div>
+    </Field>
+  );
+};
+
 /** The symbol part's button: the chosen symbol and its name; asks the designer to open the picker. */
 const SymbolField = (props: { item: Item; theme?: Theme; libraries: Record<string, SymbolLibrary>; onOpen: () => void }) => {
   const renderer = useRenderer();
@@ -311,6 +379,8 @@ function ItemProperties(props: {
   item: Item; onChange: (patch: Partial<Item>) => void; focusToken: number; inRow: boolean; theme?: Theme; libraries: Record<string, SymbolLibrary>;
   /** Opens the symbol picker for this part. */
   onPickSymbol: () => void;
+  /** Opens the shield picker for this part. */
+  onPickShield: () => void;
 }) {
   const { item, onChange, theme } = props;
   const renderer = useRenderer();
@@ -322,7 +392,9 @@ function ItemProperties(props: {
     </>
   );
   const fonts: Option[] = (def?.fonts ?? []).filter((f) => !f.hidden).map((f) => ({ value: f.family, label: f.label ?? f.family, style: { fontFamily: f.family } }));
+  // Route plates: a row of buttons, or the shield picker for themes with grouped plates (US states, provinces).
   const networks: Option[] = Object.entries(def?.shields ?? {}).map(([id, s]) => ({ value: id, icon: <ThemeShieldIcon theme={theme} network={id} />, title: s.label ?? id }));
+  const shieldPicker = Object.values(def?.shields ?? {}).some((s) => s.group);
   const schemes: Option[] = Object.entries(def?.schemes ?? {}).map(([id, s]) => ({
     value: id, title: s.label ?? id, label: " ", style: { backgroundColor: s.bg, minWidth: "28rem", border: `2rem solid ${s.fg}` },
   }));
@@ -341,7 +413,8 @@ function ItemProperties(props: {
     case "shield":
       return (
         <>
-          <Field label="Route"><Choice options={networks} value={item.network} onChange={(network) => onChange({ network })} /></Field>
+          {shieldPicker ? <ShieldField item={item} theme={theme} onOpen={props.onPickShield} />
+            : <Field label="Route"><Choice options={networks} value={item.network} onChange={(network) => onChange({ network })} /></Field>}
           <Field label="Number"><TextBox value={String(item.number ?? "")} focusToken={props.focusToken} onChange={(number) => onChange({ number })} /></Field>
           <Field label="Size"><NumberBox value={item.height ?? def?.defaults?.shieldHeight ?? 36} step={2} onChange={(height) => onChange({ height })} /></Field>
           {place}
@@ -550,16 +623,21 @@ export const Designer = (props: {
 }) => {
   const { design, setDesign } = props;
   const [selected, setSelected] = useState<string | null>(null);
-  // The symbol picker, open for the selected symbol part.
+  // The symbol picker (or shield picker), open for the selected symbol (or shield) part.
   const [picking, setPicking] = useState(false);
   const renderer = useRenderer();
   useEffect(() => setPicking(false), [selected]);
   // For the in-game tests: select a part the way a click does, open the symbol picker, read the design (test builds only).
   useEffect(() => {
     if (!__SIGNBUILDER_TESTS__) return;
+    const pick = () => setPicking(true);
     (window as any).__signBuilderSelect = setSelected;
-    (window as any).__signBuilderPickSymbol = () => setPicking(true);
-    return () => { delete (window as any).__signBuilderSelect; delete (window as any).__signBuilderPickSymbol; };
+    (window as any).__signBuilderPickSymbol = pick;
+    // Only this designer's hooks: a designer that unmounts after a newer one mounted leaves the newer one's in place.
+    return () => {
+      if ((window as any).__signBuilderSelect === setSelected) delete (window as any).__signBuilderSelect;
+      if ((window as any).__signBuilderPickSymbol === pick) delete (window as any).__signBuilderPickSymbol;
+    };
   }, []);
   useEffect(() => { if (__SIGNBUILDER_TESTS__) (window as any).__signBuilderDesign = design; }, [design]);
   // Bumped when a part is picked on the preview, so its text box takes focus with the caret at the end.
@@ -693,11 +771,15 @@ export const Designer = (props: {
               <div className={styles.heading}>{kindOf(item, labels)}</div>
               <ItemProperties item={item} onChange={update} focusToken={focusToken} theme={theme} libraries={props.libraries}
                 onPickSymbol={() => setPicking(true)}
+                onPickShield={() => setPicking(true)}
                 inRow={selected!.includes(".") && getItem(design, selected!.split(".").slice(0, -1).join("."))?.type === "row"} />
             </>
           )}
           </Scrollable>
         </div>
+        {picking && item?.type === "shield" && theme && (
+          <ShieldPicker theme={theme} value={item.network} onPick={(network) => update({ network })} onClose={() => setPicking(false)} />
+        )}
         {picking && item?.type === "symbol" && (
           <SymbolPicker libraries={props.libraries} own={renderer && theme ? renderer.symbolLibraries(theme.id) : []} value={item.symbol}
             themeId={theme?.id ?? "us"}

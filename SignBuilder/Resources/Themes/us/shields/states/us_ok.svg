@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+ <rect width="18.8" height="18.8" x=".6" y=".6" rx="1.4" ry="1.4" style="fill:#fff;stroke:#000;stroke-width:.6"/>
+ <!-- panhandle along the top --><path d="M 16.784,2.800 L 16.784,4.550 L 17.600,9.798 L 17.600,17.065 L 16.339,16.258 L 15.524,16.662 L 15.079,17.200 L 14.041,16.258 L 13.374,16.931 L 12.632,16.123 L 12.187,16.393 L 11.817,15.989 L 11.372,16.393 L 10.037,15.316 L 9.815,14.508 L 9.592,14.778 L 9.073,14.508 L 8.925,14.239 L 8.702,14.643 L 7.961,13.835 L 7.887,13.297 L 7.887,5.088 L 2.400,5.088 L 2.400,2.800 Z" style="fill:none;stroke:#000;stroke-width:.45;stroke-linejoin:round"/>
+</svg>
