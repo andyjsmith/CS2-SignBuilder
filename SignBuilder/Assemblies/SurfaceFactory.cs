@@ -13,7 +13,7 @@ namespace SignBuilder.Assemblies
     public static class SurfaceFactory
     {
         public static SurfaceAsset Create(ILocalAssetDatabase database, string folder, string name, SurfaceAsset template,
-            Texture2D baseColor, Texture2D mask, Action<Material> configure = null)
+            Texture2D baseColor, Texture2D mask, Action<Material> configure = null, int templateHash = -1)
         {
             template.LoadProperties(useVT: false);
             var templateMaterial = template.GetTemplateMaterial() ?? throw new InvalidOperationException("Donor surface has no template material");
@@ -34,6 +34,8 @@ namespace SignBuilder.Assemblies
 
             var path = AssetDataPath.Create(folder, $"{name}_{DateTime.Now:yyyyMMddHHmmssfff}");
             var surface = database.AddAsset<SurfaceAsset, Material>(path, material);
+            // The game draws the surface with the template its hash names (FaceMaterials: the alpha-test variant).
+            if (templateHash != -1) surface.SetMaterialHash(templateHash);
             surface.Save(mipBias: 0, force: true, saveTextures: true, vt: false);
             return surface;
         }
@@ -45,7 +47,8 @@ namespace SignBuilder.Assemblies
         private const float kLedBoardGlow = 0.04f;
 
         /// <summary>
-        /// A sign face: the baked texture, matte non-metallic, transparent corners cut out. <paramref name="lit"/> (LED
+        /// A sign face: the baked texture, matte non-metallic, transparent corners cut out (alpha-tested, on the
+        /// alpha-test template: see <see cref="FaceMaterials"/>). <paramref name="lit"/> (LED
         /// lettering, the face's size) is its glow map; the game only draws it for submeshes its mesh lists as lights.
         /// </summary>
         public static SurfaceAsset SignFace(ILocalAssetDatabase database, string folder, SurfaceAsset template, Texture2D face, string key, Texture2D lit = null)
@@ -60,7 +63,7 @@ namespace SignBuilder.Assemblies
                 if (m.HasProperty("_AlphaCutoff")) m.SetFloat("_AlphaCutoff", 0.5f);
                 if (m.HasProperty("_EmissiveColor")) m.SetColor("_EmissiveColor", led ? Color.white : Color.black);
                 if (led && m.HasProperty("_EmissiveColorMap")) m.SetTexture("_EmissiveColorMap", emissive);
-            });
+            }, FaceMaterials.AlphaTemplateHash(template));
         }
 
         /// <summary>

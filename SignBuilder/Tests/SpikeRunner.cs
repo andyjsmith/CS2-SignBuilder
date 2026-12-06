@@ -338,6 +338,7 @@ namespace SignBuilder.Tests
             var controller = CameraController();
             if (controller != null) controller.inputEnabled = true;
             m_Finished = true;
+            if (GameManager.instance != null && GameManager.instance.gameMode.IsGame()) FaceProbe();
             SpikeReport.Write();
             Mod.log.Info("Spike run finished, quitting");
             Application.Quit();

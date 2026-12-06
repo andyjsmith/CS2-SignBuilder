@@ -517,7 +517,9 @@ namespace SignBuilder.Assemblies
             {
                 if (!made.TryGetValue(f.Key, out var surface))
                 {
-                    surface = AssemblyLibrary.FaceSurface(f.Key) ?? SurfaceFactory.SignFace(db, SignBuilderRuntime.SurfaceFolder, donor, f.Texture, f.Key, f.Glow);
+                    surface = AssemblyLibrary.FaceSurface(f.Key);
+                    if (surface != null) FaceMaterials.Upgrade(surface, donor);
+                    else surface = SurfaceFactory.SignFace(db, SignBuilderRuntime.SurfaceFolder, donor, f.Texture, f.Key, f.Glow);
                     made[f.Key] = surface;
                 }
                 surfaces.Add(surface);
