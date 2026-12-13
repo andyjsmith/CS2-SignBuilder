@@ -231,7 +231,7 @@
   // Route plates come from the theme: "img" (artwork, number on top), "ellipse", "rect" (colored plate with an
   // optional border) or "plain" (just colored text, e.g. UK primary route numbers). "onLight" replaces any of these
   // settings on light backgrounds (e.g. outlined artwork for a white shield), "onWide" for three-character numbers
-  // (e.g. a larger number on a wide shield).
+  // (e.g. a larger number on a wide shield), "onSingle" for one-character numbers (e.g. a wider font).
   function renderShield(item, ctx) {
     var shields = T.def.shields || {};
     var def = shields[item.network] || shields[Object.keys(shields)[0]] || { shape: "rect", bg: "#ffffff", fg: "#000000" };
@@ -249,6 +249,7 @@
     var long = String(item.number || "").length >= 3;
     var wide = (long && def.wide) || 1;
     if (long && def.onWide) over(def.onWide);
+    if (String(item.number != null ? item.number : "").length === 1 && def.onSingle) over(def.onSingle);
     var font = (wide > 1 && def.wideFont) || def.font || ctx.font;
     var shape = def.shape || (def.img ? "img" : "rect");
     // Three-character numbers are drawn smaller on artwork that has no wide version (it is stretched, not widened).

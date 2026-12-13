@@ -15,7 +15,7 @@ namespace SignBuilder.Tests
     internal sealed partial class SpikeRunner
     {
         /// <summary>
-        /// Mode "shields-e2e": the US state and Canadian provincial route shields (theme plates with a "group"). The
+        /// Mode "shields-e2e": the US state, Canadian provincial and Australian route shields (theme plates with a "group"). The
         /// designer's shield picker (Routes, States, Provinces, search) with a state picked, and every grouped plate baked onto
         /// gantries with two- and three-digit numbers. A few minutes.
         /// </summary>
@@ -44,7 +44,7 @@ namespace SignBuilder.Tests
 
         private IEnumerator TestShieldThemes()
         {
-            foreach (var theme in new[] { "us", "ca" })
+            foreach (var theme in new[] { "us", "ca", "au" })
             {
                 var def = Themes.All.FirstOrDefault(t => t.Id == theme)?.Def;
                 var shields = def?["shields"] as JObject;
@@ -157,6 +157,8 @@ namespace SignBuilder.Tests
                 ("us1", ShieldDesign("us", states.Take(half), "STATES A-M", 10)),
                 ("us2", ShieldDesign("us", states.Skip(half), "STATES N-W", 10)),
                 ("ca", ShieldDesign("ca", new[] { "ON", "TCH" }.Concat(provinces), "PROVINCES", 7)),
+                // The Australian artwork and text plates, main ones included.
+                ("au", ShieldDesign("au", new[] { "M", "C", "R", "ALT", "STATE", "METROAD", "TOURIST" }.Concat(GroupedShields("au")), "AUSTRALIA", 7)),
             };
             for (var i = 0; i < signs.Length; i++)
             {
