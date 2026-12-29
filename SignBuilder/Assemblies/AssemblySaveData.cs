@@ -215,11 +215,43 @@ namespace SignBuilder.Assemblies
                     restored++;
                 }
             }
+            TellMissingThemes(built);
             LastRestored = restored;
             LastFailed = failed;
             Running = false;
             Mod.log.Info($"Restored {restored} sign objects from the save ({failed} assemblies failed)");
         }
+
+        /// <summary>
+        /// Tells the player which themes the city's signs need that are not installed. Only for structures just rebuilt
+        /// without them, so once per city rather than on every load.
+        /// </summary>
+        private static void TellMissingThemes(List<AssemblyRecord> built)
+        {
+            var lacking = built.Where(r => r.MissingThemes != null).ToList();
+            if (lacking.Count == 0) return;
+            var names = lacking.SelectMany(r => r.MissingThemes.Select(id => r.ThemeNames != null && r.ThemeNames.TryGetValue(id, out var name) ? name : id))
+                .Distinct().OrderBy(n => n).ToList();
+            LastMissingThemes = string.Join(", ", names);
+            Mod.log.Warn($"{lacking.Count} sign structures use themes that are not installed: {LastMissingThemes}");
+            var signs = lacking.Count == 1 ? "A sign structure in this city uses" : $"{lacking.Count} sign structures in this city use";
+            var message = names.Count == 1
+                ? $"{signs} the theme \"{names[0]}\", which is not installed. The United States theme is shown instead. To get the original look back, install the theme and restart the game."
+                : $"{signs} themes that are not installed: {LastMissingThemes}. The United States theme is shown instead. To get the original look back, install the themes and restart the game.";
+            try
+            {
+                Game.SceneFlow.GameManager.instance.userInterface.appBindings.ShowMessageDialog(new Game.UI.MessageDialog(
+                    Game.UI.Localization.LocalizedString.Value("Sign Builder"), Game.UI.Localization.LocalizedString.Value(message),
+                    Game.UI.Localization.LocalizedString.IdWithFallback("Common.OK", "OK")), _ => { });
+            }
+            catch (Exception e)
+            {
+                Mod.log.Warn($"Could not show the missing themes message: {e.Message}");
+            }
+        }
+
+        /// <summary>The themes the player was last told about.</summary>
+        public static string LastMissingThemes { get; private set; }
 
         /// <summary>Objects whose prefab is missing (obsolete) and was saved under <paramref name="prefabName"/>.</summary>
         private List<Entity> OrphansOf(string prefabName)

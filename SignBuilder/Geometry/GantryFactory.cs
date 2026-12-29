@@ -56,6 +56,7 @@ namespace SignBuilder.Geometry
                 "planarTruss" => PlanarTruss(-Arg(0) * 0.5f, Arg(0) * 0.5f, new[] { -Arg(0) * 0.5f, Arg(0) * 0.5f }, Arg(1)),
                 "planarTrussCantilever" => PlanarTruss(-Arg(0), 0.25f, new[] { 0f }, Arg(1)),
                 "ground" => GroundPosts(Arg(0), Arg(1), out _, Arg(2), a.Skip(3).ToArray()),
+                "pole" => Poles(Arg(0), Arg(1), Arg(2), a.Skip(3).ToArray()),
                 "none" => new MeshBuilder().Build("SignBuilder.NoSupport"),
                 _ => Truss(Arg(0), Arg(1)),
             };
@@ -277,6 +278,21 @@ namespace SignBuilder.Geometry
                 b.AddBox(center, new Vector3(t, h, depth - t * 2), Quaternion.identity);
             }
             return b.Build("SignBuilder.GroundPosts");
+        }
+
+        /// <summary>Slim round posts right behind the sign, as route markers stand on: one, or two for a wide sign.</summary>
+        private static Mesh Poles(float signWidth, float signHeight, float extraDepth, float[] tops)
+        {
+            const float radius = 0.04f;
+            var b = new MeshBuilder();
+            var xs = GroundPostXs(signWidth);
+            for (var k = 0; k < xs.Length; k++)
+            {
+                var top = k < tops.Length && tops[k] > 0f ? tops[k] : kGroundClearance + signHeight - 0.1f;
+                const float z = kPanelThickness * 0.5f + radius;
+                b.AddTube(new Vector3(xs[k], -0.4f - extraDepth, z), new Vector3(xs[k], top, z), radius, 12);
+            }
+            return b.Build("SignBuilder.Poles");
         }
 
         /// <summary>Appends points of a circular arc in the XY plane (angles in degrees, 0 = +X, 90 = +Y).</summary>

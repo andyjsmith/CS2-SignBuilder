@@ -7,8 +7,14 @@ const group = mod.id;
 export const editorOpen$ = bindValue<boolean>(group, "editorOpen", false);
 /** JSON array of { id, name, builtIn, design }: built-in templates, then the player's own. */
 export const templates$ = bindValue<string>(group, "templates", "[]");
-/** JSON array of { id, name, builtIn, base, def }: the sign themes (countries / styles). */
+/** JSON array of { id, name, builtIn, own, base, def }: the sign themes (countries / styles). */
 export const themes$ = bindValue<string>(group, "themes", "[]");
+/** The theme open in the theme builder: JSON { id, base, dir, def, templates, nonce }, pushed when it is opened and after each save; "" for none. */
+export const themeDraft$ = bindValue<string>(group, "themeDraft", "");
+/** The artwork and fonts in that theme's folder, kept up to date while it is open: JSON { images, fonts }. */
+export const themeFiles$ = bindValue<string>(group, "themeFiles", "{}");
+/** How the last theme builder action went: JSON { action, ok, id?, message?, nonce }. */
+export const themeResult$ = bindValue<string>(group, "themeResult", "");
 /** JSON { id: library }: the symbol libraries (arrows, diagram arrowheads, symbols) themes draw from. */
 export const libraries$ = bindValue<string>(group, "libraries", "{}");
 /** JSON { designs, kind: "posts" | "gantry" | "new", nonce } pushed when a placed structure is opened for editing. */
@@ -23,6 +29,9 @@ export const placeInfo$ = bindValue<string>(group, "placeInfo", "{}");
 export const arrangeInfo$ = bindValue<string>(group, "arrangeInfo", "");
 /** True while a placed structure is being edited (its next build replaces it). */
 export const replacing$ = bindValue<boolean>(group, "replacing", false);
+
+/** Ctrl+Z ("undo") or Ctrl+Y ("redo") pressed while the editor is open: "<count> undo|redo" (read by C#: typed keys do not reach the page). */
+export const undoKey$ = bindValue<string>(group, "undoKey", "");
 
 export const setEditorOpen = (open: boolean) => trigger(group, "setEditorOpen", open);
 /** Place one sign on roadside posts, or surface mounted (just the sign, placed like a prop on any surface). */
@@ -48,3 +57,12 @@ export const openThemesFolder = () => trigger(group, "openThemesFolder");
 export const editSelected = () => trigger(group, "editSelected");
 export const moveSelected = () => trigger(group, "moveSelected");
 export const duplicateSelected = () => trigger(group, "duplicateSelected");
+
+/** Theme builder: makes a theme in the player's folder, blank or a copy of <from>, and opens it. */
+export const createTheme = (request: { name: string; id: string; from?: string; templates?: boolean }) => trigger(group, "createTheme", JSON.stringify(request));
+export const editTheme = (id: string) => trigger(group, "editTheme", id);
+export const saveTheme = (payload: object) => trigger(group, "saveTheme", JSON.stringify(payload));
+/** Moves the theme's folder to ModsData/SignBuilder/DeletedThemes. */
+export const deleteTheme = (id: string) => trigger(group, "deleteTheme", id);
+export const closeTheme = () => trigger(group, "closeTheme");
+export const openThemeFolder = (id: string) => trigger(group, "openThemeFolder", id);

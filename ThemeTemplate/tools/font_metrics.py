@@ -18,17 +18,24 @@ def metrics(path):
     upm = font["head"].unitsPerEm
     # Browsers (and Gameface) place text with the hhea ascent and descent.
     ascent, descent = font["hhea"].ascent, -font["hhea"].descent
-    cap = getattr(font["OS/2"], "sCapHeight", 0) or 0
-    if cap <= 0:
-        # No usable cap height in the font: measure the H.
-        glyphs = font.getGlyphSet()
+    # The capitals as drawn: some fonts raise their letters, or state a wrong cap height. A font of numbers has no H.
+    glyphs, names = font.getGlyphSet(), font.getBestCmap()
+    bottom = top = 0
+    for letter in "H1":
+        if ord(letter) not in names:
+            continue
         pen = BoundsPen(glyphs)
-        glyphs["H"].draw(pen)
-        cap = pen.bounds[3]
-    scale = upm / cap
+        glyphs[names[ord(letter)]].draw(pen)
+        if pen.bounds:
+            bottom, top = pen.bounds[1], pen.bounds[3]
+            break
+    if top <= bottom:
+        stated = getattr(font["OS/2"], "sCapHeight", 0) or 0
+        bottom, top = 0, stated if stated > 0 else upm * 0.7
+    scale = upm / (top - bottom)
     half_leading = (1 - (ascent + descent) / upm * scale) / 2
     baseline = half_leading + ascent / upm * scale
-    offset = 1 - baseline
+    offset = top / upm * scale - baseline
     return round(scale, 4), round(offset, 4)
 
 

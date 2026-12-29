@@ -15,6 +15,8 @@ namespace SignBuilder.Core
         public bool BuiltIn;
         /// <summary>Name of the installed mod (Paradox Mods or local) the theme came from, if any.</summary>
         public string FromMod;
+        /// <summary>One of the player's own themes (ModsData/SignBuilder/Themes), which the theme builder can change.</summary>
+        public bool Own;
         /// <summary>Folder on disk, and the same folder as a URL the renderer can load fonts and images from.</summary>
         public string Dir;
         public string BaseUrl;
@@ -48,6 +50,14 @@ namespace SignBuilder.Core
             }
         }
 
+        /// <summary>The theme with this id; null when it is not installed.</summary>
+        public static ThemeInfo Find(string id)
+        {
+            if (s_Themes == null) Reload();
+            return s_Themes.TryGetValue(id ?? DefaultId, out var t) ? t : null;
+        }
+
+        /// <summary>The theme with this id, or the default one when it is not installed.</summary>
         public static ThemeInfo Get(string id)
         {
             if (s_Themes == null) Reload();
@@ -61,7 +71,7 @@ namespace SignBuilder.Core
             // Mod themes before the player's own, so a local folder can override a published theme while editing it.
             s_ModHosts = ModFolders(ModFolder).Select((dir, i) => (host: $"signbuildermod{i}", dir)).ToList();
             foreach (var (host, dir) in s_ModHosts) Load(dir, false, $"coui://{host}/", ModName(dir));
-            Load(UserThemesDir, false, $"coui://{DataHost}/Themes/");
+            Load(UserThemesDir, false, $"coui://{DataHost}/Themes/", own: true);
             foreach (var theme in s_Themes.Values) BorrowFonts(theme);
         }
 
@@ -127,7 +137,7 @@ namespace SignBuilder.Core
 
         private static string ModName(string themesDir) => Path.GetFileName(Path.GetDirectoryName(themesDir));
 
-        private static void Load(string root, bool builtIn, string urlRoot, string fromMod = null)
+        private static void Load(string root, bool builtIn, string urlRoot, string fromMod = null, bool own = false)
         {
             if (!Directory.Exists(root)) return;
             foreach (var dir in Directory.GetDirectories(root).OrderBy(d => d))
@@ -142,10 +152,11 @@ namespace SignBuilder.Core
                     def["id"] = id;
                     var theme = new ThemeInfo
                     {
-                        Id = id, Name = (string)def["name"] ?? id, BuiltIn = builtIn, Dir = dir, FromMod = fromMod,
+                        Id = id, Name = (string)def["name"] ?? id, BuiltIn = builtIn, Dir = dir, FromMod = fromMod, Own = own,
                         BaseUrl = urlRoot + Uri.EscapeDataString(Path.GetFileName(dir)) + "/", Def = def,
                     };
                     ResolveFonts(theme);
+                    if (own) VersionArtwork(theme);
                     s_Themes[id] = theme;
                 }
                 catch (Exception e)
@@ -180,6 +191,20 @@ namespace SignBuilder.Core
         }
 
         /// <summary>
+        /// The player's own plate artwork carries its version in its URL ("shields/a.svg?v=..."), so a changed file shows at
+        /// once, in the editor and in signs built from then on (the UI engine keeps images by URL, baked faces by theme).
+        /// </summary>
+        private static void VersionArtwork(ThemeInfo theme)
+        {
+            if (theme.Def["shields"] is not JObject shields) return;
+            foreach (var image in shields.Descendants().OfType<JProperty>().Where(p => (p.Name == "img" || p.Name == "wideImg") && p.Value.Type == JTokenType.String).ToList())
+            {
+                var file = Path.Combine(theme.Dir, (string)image.Value);
+                if (File.Exists(file)) image.Value = (string)image.Value + "?v=" + ThemeFiles.Version(file);
+            }
+        }
+
+        /// <summary>
         /// The design with its theme and the symbol libraries it draws from attached ("_theme", "_themeBase",
         /// "_libraries"), as the renderer needs it to bake.
         /// </summary>
@@ -196,10 +221,10 @@ namespace SignBuilder.Core
             return copy;
         }
 
-        /// <summary>All themes for the editor: [{ id, name, builtIn, base, def }].</summary>
+        /// <summary>All themes for the editor: [{ id, name, builtIn, own, base, def }].</summary>
         public static string Json() => new JArray(All.Select(t => new JObject
         {
-            ["id"] = t.Id, ["name"] = t.Name, ["builtIn"] = t.BuiltIn, ["fromMod"] = t.FromMod, ["base"] = t.BaseUrl, ["def"] = t.Def,
+            ["id"] = t.Id, ["name"] = t.Name, ["builtIn"] = t.BuiltIn, ["own"] = t.Own, ["fromMod"] = t.FromMod, ["base"] = t.BaseUrl, ["def"] = t.Def,
         })).ToString(Formatting.None);
     }
 }

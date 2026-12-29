@@ -74,7 +74,7 @@ namespace SignBuilder.Tests
             // Each kind of part, at the game's scale, then smaller and larger ones (as other resolutions and UI scales).
             foreach (var scale in new[] { 1f, 0.75f, 1.35f })
             {
-                if (scale != 1f) Run($"document.documentElement.style.fontSize = (parseFloat(getComputedStyle(document.documentElement).fontSize) * {scale}) + 'px'; window.dispatchEvent(new Event('resize'));");
+                if (scale != 1f) Run($"document.documentElement.style.fontSize = (window.innerHeight / 1080 * {scale}) + 'px'; window.dispatchEvent(new Event('resize'));");
                 foreach (var (path, name) in new[] { ("null", "sign"), ("'0'", "text"), ("'1'", "symbol"), ("'2'", "fork") })
                 {
                     Run($"window.__signBuilderSelect({path}); window.dispatchEvent(new Event('resize'));");
@@ -89,12 +89,14 @@ namespace SignBuilder.Tests
             // The margin controls (a text part selected) against the parts panel's scrollbar.
             Run("window.__signBuilderSelect('0'); window.dispatchEvent(new Event('resize'));");
             yield return new WaitForSecondsRealtime(1f);
+            Run("var m = document.querySelector('[data-sb-more=closed]'); if (m) m.dispatchEvent(new MouseEvent('click', { bubbles: true }));");
+            yield return new WaitForSecondsRealtime(1f);
             yield return Ask(ui, @"
                 var byClass = function (name) { return Array.prototype.slice.call(document.querySelectorAll('[class^=""' + name + '_""],[class*="" ' + name + '_""]')); };
                 var sides = byClass('marginSide');
                 var right = 0;
                 sides.forEach(function (s) { right = Math.max(right, s.getBoundingClientRect().right); });
-                var scroll = byClass('partsScroll')[0];
+                var scroll = byClass('settingsScroll')[0];
                 var sr = scroll ? scroll.getBoundingClientRect() : null;
                 var track = null;
                 if (scroll) Array.prototype.slice.call(scroll.querySelectorAll('*')).forEach(function (e) {
@@ -127,7 +129,7 @@ namespace SignBuilder.Tests
             ui.SetEditorOpen(false);
             yield return new WaitForSecondsRealtime(1f);
 
-            // The gantry header: each label stays on a row with its buttons ("Off" next to "On").
+            // The gantry's title bar: its buttons on one row, clear of each other.
             var em = World.DefaultGameObjectInjectionWorld.EntityManager;
             var near = (float3)(CameraController()?.pivot ?? Camera.main.transform.position);
             var spots = HighwaySpots(em, near, 1);
@@ -139,11 +141,11 @@ namespace SignBuilder.Tests
                 yield return new WaitForSecondsRealtime(1.5f);
                 foreach (var scale in new[] { 1f, 0.75f, 1.35f })
                 {
-                    if (scale != 1f) Run($"document.documentElement.style.fontSize = (parseFloat(getComputedStyle(document.documentElement).fontSize) * {scale}) + 'px'; window.dispatchEvent(new Event('resize'));");
+                    if (scale != 1f) Run($"document.documentElement.style.fontSize = (window.innerHeight / 1080 * {scale}) + 'px'; window.dispatchEvent(new Event('resize'));");
                     yield return new WaitForSecondsRealtime(1f);
                     yield return Ask(ui, @"var leaf = function (t) { return Array.prototype.slice.call(document.querySelectorAll('div')).filter(function (d) { return d.children.length === 0 && d.textContent === t; })[0]; };
-                        var top = function (t) { var e = leaf(t); return e ? Math.round(e.getBoundingClientRect().top) : null; };
-                        return { off: top('Off'), on: top('On'), front: top('Front'), back: top('Back'), showing: top('Showing'), lights: top('Lights') };", $"layout.arrange.{scale:0.##}");
+                        var at = function (t) { var e = document.querySelector('[title^=""' + t + '""]'); if (!e) return null; var r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right)]; };
+                        return { auto: at('Spread the signs'), move: at('Click another spot'), lights: at('Light fixtures below'), size: at('The size of every sign'), undo: at('Undo'), window: window.innerWidth };", $"layout.arrange.{scale:0.##}");
                     yield return Ask(ui, kLayoutCheck, $"layout.arrange.{scale:0.##}.check");
                     SpikeReport.Screenshot($"layout_arrange_{scale:0.##}.png");
                     Run("document.documentElement.style.fontSize = ''; window.dispatchEvent(new Event('resize'));");

@@ -32,6 +32,13 @@ export function registerThemes(list: { def: any; base: string }[]) {
   if (window.SignRenderer) themes.forEach((t) => window.SignRenderer!.registerTheme(t.def, t.base));
 }
 
+let draft: { def: any; base: string } | null = null;
+/** Makes the theme being edited in the theme builder known to the renderer (call before drawing signs with it). */
+export function registerDraft(theme: { def: any; base: string } | null) {
+  draft = theme;
+  if (theme && window.SignRenderer) window.SignRenderer.registerTheme(theme.def, theme.base);
+}
+
 /** Makes the symbol libraries (arrows, symbols) known to the renderer. */
 export function registerLibraries(list: Record<string, SymbolLibrary>) {
   libraries = list;
@@ -58,6 +65,7 @@ function loadRenderer(): Promise<void> {
     script.onload = () => {
       Object.values(libraries).forEach((l) => window.SignRenderer!.registerLibrary(l));
       themes.forEach((t) => window.SignRenderer!.registerTheme(t.def, t.base));
+      if (draft) window.SignRenderer!.registerTheme(draft.def, draft.base);
       resolve();
     };
     document.head.appendChild(script);
@@ -92,6 +100,38 @@ function pathOf(target: EventTarget | null, stop: HTMLElement): string | null {
   return null;
 }
 
+/** Where a preview's sign is in its box (pixels), and its drawn size per inch. */
+export type SignBox = { x: number; y: number; w: number; h: number; ppi: number };
+
+/** An outline drawn over a part of the sign, in the sign's own (unscaled) pixels: its host is scaled to fit. */
+function outlinePart(drawing: HTMLElement, name: string, shadow: string, path: string | null | undefined): HTMLElement | null {
+  let box = drawing.querySelector("." + name) as HTMLDivElement | null;
+  const hit = path != null ? (drawing.querySelector(`[data-sb-path="${path}"]`) as HTMLElement | null) : null;
+  if (!hit) {
+    if (box) box.style.display = "none";
+    return null;
+  }
+  if (!box) {
+    box = document.createElement("div");
+    box.className = name;
+    box.style.position = "absolute";
+    box.style.pointerEvents = "none";
+    box.style.boxShadow = shadow;
+    drawing.appendChild(box);
+  }
+  const s = drawing.getBoundingClientRect();
+  const r = hit.getBoundingClientRect();
+  const k = drawing.offsetWidth > 0 && s.width > 0 ? drawing.offsetWidth / s.width : 1;
+  // Around the part's margins too.
+  const m = (hit as any).sbMargin ?? { top: 0, right: 0, bottom: 0, left: 0 };
+  box.style.display = "block";
+  box.style.left = (r.left - s.left) * k - m.left + "px";
+  box.style.top = (r.top - s.top) * k - m.top + "px";
+  box.style.width = Math.max(1, r.width * k + m.left + m.right) + "px";
+  box.style.height = Math.max(1, r.height * k + m.top + m.bottom) + "px";
+  return hit;
+}
+
 /**
  * Renders a design with the in-world renderer, scaled to fit its box. Interactive previews tag parts so a click
  * selects them; thumbnails (interactive = false) just draw.
@@ -99,9 +139,23 @@ function pathOf(target: EventTarget | null, stop: HTMLElement): string | null {
 export const SignPreview = (props: {
   design: Design; selected?: string | null; onSelect?: (path: string | null) => void; maxWidth: number; maxHeight: number;
   interactive?: boolean; padding?: number;
+  /** Space kept free around the sign (pixels), instead of <padding>. */
+  inset?: { left: number; top: number; right: number; bottom: number };
+  /** Pixels per inch to draw at (2 unless given), and the largest it is scaled from there (1 unless given). */
+  ppi?: number; maxScale?: number;
+  /** Where the sign ended up in the box (pixels). */
+  onFit?: (box: SignBox) => void;
+  /** The middle of the selected part, from the left of the box (pixels). */
+  onSelectedAt?: (x: number) => void;
 }) => {
   const interactive = props.interactive ?? true;
   const padding = props.padding ?? 16;
+  const inset = props.inset ?? { left: padding / 2, top: padding / 2, right: padding / 2, bottom: padding / 2 };
+  const ppi = props.ppi ?? 2;
+  const maxScale = props.maxScale ?? 1;
+  const latest = useRef(props);
+  latest.current = props;
+  const hovered = useRef<string | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const outer = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(!!window.SignRenderer);
@@ -121,7 +175,7 @@ export const SignPreview = (props: {
     const draw = () => {
     if (canceled || !window.SignRenderer) return;
     while (el.firstChild) el.removeChild(el.firstChild);
-    const drawing = window.SignRenderer.render(props.design, 2, { annotate: interactive });
+    const drawing = window.SignRenderer.render(props.design, ppi, { annotate: interactive });
     // Absolutely positioned inside an oversized host so the sign lays out at its natural width; as a
     // flex child of the preview box it would be squeezed to the box width and its legend would overflow.
     drawing.style.position = "absolute";
@@ -144,12 +198,14 @@ export const SignPreview = (props: {
       const bw = box?.clientWidth || props.maxWidth;
       const bh = box?.clientHeight || props.maxHeight;
       if (w > 1 && h > 1 && bw > 1 && bh > 1) {
-        const scale = Math.min(1, (bw - padding) / w, (bh - padding) / h);
-        const next = { scale, x: (bw - w * scale) / 2, y: (bh - h * scale) / 2, shown: true };
-        const key = `${next.scale.toFixed(4)} ${next.x.toFixed(1)} ${next.y.toFixed(1)}`;
+        const room = { w: bw - inset.left - inset.right, h: bh - inset.top - inset.bottom };
+        const scale = Math.min(maxScale, room.w / w, room.h / h);
+        const next = { scale, x: inset.left + (room.w - w * scale) / 2, y: inset.top + (room.h - h * scale) / 2, shown: true };
+        const key = `${next.scale.toFixed(4)} ${next.x.toFixed(1)} ${next.y.toFixed(1)} ${w} ${h}`;
         if (key !== last) {
           last = key;
           setFit(next);
+          latest.current.onFit?.({ x: next.x, y: next.y, w: w * scale, h: h * scale, ppi: ppi * scale });
         }
       }
       // Keep measuring while the size still changes (fonts and plate images load over a few frames), then stop:
@@ -164,50 +220,41 @@ export const SignPreview = (props: {
     if (interactive) draw();
     else later(draw);
     return () => { canceled = true; };
-  }, [ready, props.design, props.maxWidth, props.maxHeight]);
+  }, [ready, props.design, props.maxWidth, props.maxHeight, ppi, maxScale, inset.left, inset.top, inset.right, inset.bottom]);
 
   // The selected part's yellow outline, around its margins too. Selecting a part only moves this outline: the sign
   // is not drawn again.
   useEffect(() => {
     const drawing = sign.current;
     if (!interactive || !drawing) return;
-    let box = drawing.querySelector(".sb-selection") as HTMLDivElement | null;
-    const hit = props.selected != null ? (drawing.querySelector(`[data-sb-path="${props.selected}"]`) as HTMLElement | null) : null;
-    if (!hit) {
-      if (box) box.style.display = "none";
-      return;
-    }
-    if (!box) {
-      box = document.createElement("div");
-      box.className = "sb-selection";
-      box.style.position = "absolute";
-      box.style.pointerEvents = "none";
-      box.style.boxShadow = "0px 0px 0px 3px #ffd400";
-      drawing.appendChild(box);
-    }
-    const outline = box;
+    hovered.current = null;
     const place = () => {
-      // Positions in the sign's own (unscaled) pixels: the host is scaled to fit the preview box.
-      const s = drawing.getBoundingClientRect();
+      const hit = outlinePart(drawing, "sb-selection", "0px 0px 0px 3px #ffd400", props.selected);
+      const box = outer.current;
+      if (!hit || !box || !latest.current.onSelectedAt) return;
       const r = hit.getBoundingClientRect();
-      const k = drawing.offsetWidth > 0 && s.width > 0 ? drawing.offsetWidth / s.width : 1;
-      const m = (hit as any).sbMargin ?? { top: 0, right: 0, bottom: 0, left: 0 };
-      outline.style.display = "block";
-      outline.style.left = (r.left - s.left) * k - m.left + "px";
-      outline.style.top = (r.top - s.top) * k - m.top + "px";
-      outline.style.width = Math.max(1, r.width * k + m.left + m.right) + "px";
-      outline.style.height = Math.max(1, r.height * k + m.top + m.bottom) + "px";
+      latest.current.onSelectedAt((r.left + r.right) / 2 - box.getBoundingClientRect().left);
     };
     place();
     const frame = requestAnimationFrame(place);
     return () => cancelAnimationFrame(frame);
   }, [props.selected, drawn, fit]);
 
+  /** A thin outline around the part under the cursor. */
+  const hover = (path: string | null) => {
+    const shown = path === props.selected ? null : path;
+    if (shown === hovered.current || !sign.current) return;
+    hovered.current = shown;
+    outlinePart(sign.current, "sb-hover", "0px 0px 0px 2px rgba(255, 255, 255, 0.75)", shown);
+  };
+
   return (
     <div
       ref={outer}
       style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden" }}
       onClick={interactive && props.onSelect ? (e) => props.onSelect!(pathOf(e.target, e.currentTarget as HTMLElement)) : undefined}
+      onMouseMove={interactive && props.onSelect ? (e) => hover(pathOf(e.target, e.currentTarget as HTMLElement)) : undefined}
+      onMouseLeave={interactive && props.onSelect ? () => hover(null) : undefined}
     >
       <div ref={host} style={{
         position: "absolute", left: "0px", top: "0px", width: "4000px", height: "4000px",

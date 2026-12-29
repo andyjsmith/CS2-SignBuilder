@@ -73,6 +73,7 @@ namespace SignBuilder.Assemblies
         public static AssemblyPlacement Layout(RoadProbe.Snap s, IReadOnlyList<Vector2> sizes, LayoutOptions o, IReadOnlyList<List<Rect>> shapes = null)
         {
             var placement = LayoutSpec(s, sizes, o, shapes);
+            placement.Rotation = math.mul(s.Tilt, placement.Rotation);
             placement.Support = GantryFactory.FromSpec(placement.Spec);
             return placement;
         }
@@ -252,7 +253,7 @@ namespace SignBuilder.Assemblies
                 result = new AssemblyPlacement
                 {
                     Origin = origin, Rotation = rotation,
-                    Spec = SupportSpec.Of("ground", new[] { total, maxH, drop }.Concat(tops).ToArray()),
+                    Spec = SupportSpec.Of(o.Pole ? "pole" : "ground", new[] { total, maxH, drop }.Concat(tops).ToArray()),
                     SignCenters = centers, SignXs = xs, LaneXs = LaneXs(frontLanes, baseOffset + lateral, dir), PostXs = postXs,
                     StructureX = new float2(-total * 0.5f, total * 0.5f),
                 };
@@ -483,7 +484,8 @@ namespace SignBuilder.Assemblies
         /// <summary>Each face's outline (UV rectangles), from its texture's alpha.</summary>
         public static List<List<Rect>> Shapes(IEnumerable<BakedFace> faces) => faces.Select(f => f == null ? null : PanelShape.Rects(f.Texture)).ToList();
 
-        public static List<Vector2> Sizes(IEnumerable<BakedFace> faces, float scale = 1f) => faces.Select(f => new Vector2(f.WidthMeters, f.HeightMeters) * scale).ToList();
+        public static List<Vector2> Sizes(IEnumerable<BakedFace> faces, LayoutOptions options) =>
+            faces.Select((f, i) => new Vector2(f.WidthMeters, f.HeightMeters) * (options?.ScaleOf(i) ?? 1f)).ToList();
 
         /// <summary>
         /// Bakes, builds, registers, records and spawns an assembly. Yields while baking; the record is
@@ -504,7 +506,8 @@ namespace SignBuilder.Assemblies
             AssemblyPlacement placement;
             try
             {
-                placement = layout(Sizes(faces, context?.Options?.SignScale ?? 1f), Shapes(faces));
+                placement = layout(Sizes(faces, context?.Options), Shapes(faces));
+                context.PlacedAt(placement);
                 record = new AssemblyRecord
                 {
                     Id = Guid.NewGuid().ToString("N").Substring(0, 12),
@@ -547,10 +550,10 @@ namespace SignBuilder.Assemblies
             var options = record.Context?.Options;
             var back = Enumerable.Range(0, faces.Count).Select(i => options != null && !options.Standalone && options.Slot(i).Back).ToArray();
             var lights = options != null && options.Lights;
-            var mesh = Merge(support, faces, record.Centers, options?.SignScale ?? 1f, back, lights);
+            var mesh = Merge(support, faces, record.Centers, options, back, lights);
             // The distant model: the same structure with far fewer sides on every tube.
             var lowSupport = GantryFactory.FromSpec(record.SupportSpec, lowDetail: true);
-            var lowMesh = Merge(lowSupport, faces, record.Centers, options?.SignScale ?? 1f, back, lights, lowDetail: true);
+            var lowMesh = Merge(lowSupport, faces, record.Centers, options, back, lights, lowDetail: true);
             UnityEngine.Object.Destroy(lowSupport);
             var db = SignBuilderRuntime.Database;
             var donor = SignBuilderRuntime.Donor(prefabs);
@@ -571,6 +574,7 @@ namespace SignBuilder.Assemblies
                 surfaces.Add(surface);
             }
             record.FaceKeys = faces.Select(f => f.Key).ToList();
+            record.MissingThemes = MissingThemes(record);
             var bounds = new Bounds3(mesh.bounds.min, mesh.bounds.max);
             var indexCount = 0;
             for (var i = 0; i < mesh.subMeshCount; i++) indexCount += (int)mesh.GetIndexCount(i);
@@ -586,7 +590,7 @@ namespace SignBuilder.Assemblies
             record.Bounds = new[] { bounds.min.x, bounds.min.y, bounds.min.z, bounds.max.x, bounds.max.y, bounds.max.z };
             record.IndexCount = indexCount;
             record.VertexCount = mesh.vertexCount;
-            record.LightSpots = lights ? LightSpots(faces, record.Centers, options.SignScale, back) : null;
+            record.LightSpots = lights ? LightSpots(faces, record.Centers, options, back) : null;
             // Submesh 0 is the steel; sign i's face is submesh i + 1.
             var glowing = Enumerable.Range(0, faces.Count).Where(i => faces[i].Glow != null).Select(i => i + 1).ToArray();
             record.GlowMeshes = glowing.Length > 0 ? glowing : null;
@@ -599,12 +603,20 @@ namespace SignBuilder.Assemblies
             Core.AssetNames.Add(record.PrefabName); // again, now that the record (and its legend) is stored
         }
 
+        /// <summary>The themes of a structure's signs that are not installed (they are drawn in the default one); null for none.</summary>
+        public static List<string> MissingThemes(AssemblyRecord record)
+        {
+            var missing = record.ThemeIds.Where(id => Core.Themes.Find(id) == null).ToList();
+            return missing.Count == 0 ? null : missing;
+        }
+
         /// <summary>Every light fixture's position and aim in assembly space (signs on the back are turned around).</summary>
-        private static float[] LightSpots(IReadOnlyList<BakedFace> faces, IReadOnlyList<Vector3> centers, float scale, IReadOnlyList<bool> back)
+        private static float[] LightSpots(IReadOnlyList<BakedFace> faces, IReadOnlyList<Vector3> centers, LayoutOptions options, IReadOnlyList<bool> back)
         {
             var spots = new List<float>();
             for (var i = 0; i < faces.Count; i++)
             {
+                var scale = options.ScaleOf(i);
                 var turned = back != null && i < back.Count && back[i];
                 Vector3 Turn(Vector3 v) => turned ? new Vector3(-v.x, v.y, -v.z) : v;
                 var aim = Turn(GantryFactory.kLightAim);
@@ -657,7 +669,7 @@ namespace SignBuilder.Assemblies
         /// edges) at <paramref name="centers"/>: output submesh 0 is everything steel/aluminum,
         /// submesh i + 1 the face of sign i. <paramref name="lights"/> adds light fixtures under each sign.
         /// </summary>
-        public static Mesh Merge(Mesh support, IReadOnlyList<BakedFace> faces, IReadOnlyList<Vector3> centers, float scale = 1f, IReadOnlyList<bool> back = null,
+        public static Mesh Merge(Mesh support, IReadOnlyList<BakedFace> faces, IReadOnlyList<Vector3> centers, LayoutOptions options, IReadOnlyList<bool> back = null,
             bool lights = false, bool lowDetail = false)
         {
             var vertices = new List<Vector3>();
@@ -678,6 +690,7 @@ namespace SignBuilder.Assemblies
             Append(support, Vector3.zero, 0, submeshes[0]);
             for (var i = 0; i < faces.Count; i++)
             {
+                var scale = options?.ScaleOf(i) ?? 1f;
                 var shape = PanelShape.Rects(faces[i].Texture);
                 if (shape.Count > 1) Mod.log.Debug($"Sign {i} panel shape: {string.Join(", ", shape.Select(r => $"[{r.xMin:F2}-{r.xMax:F2} x {r.yMin:F2}-{r.yMax:F2}]"))}");
                 var panel = GantryFactory.Panel(faces[i].WidthMeters * scale, faces[i].HeightMeters * scale, shape);

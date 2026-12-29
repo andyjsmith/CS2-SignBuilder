@@ -4,7 +4,7 @@
 #
 #   scripts/run-spike.sh [mode] [save-guid]
 #     mode       "full" (default) runs every spike test; "smoke" only loads, screenshots and quits;
-#                "phase1" runs the Phase 1 batch; "e2e" the full end-to-end tests; "led-e2e" LED glow by day and night; "movesave" then "moveload" (with the save's guid) check signs moved the way Move It does survive a fresh-boot load; "despawnsave" then "despawnload" / "despawnload2" (with SignBuilder_Despawn.guid / SignBuilder_Despawn2.guid) check signs on raised roads and removed structures survive a reload; "fade" auto exposure and screen brightness around placement previews; "symbols-e2e" symbol libraries, the symbol picker and symbol signs; "shields-e2e" the US state and Canadian provincial route shields in the designer and on gantries; "ui-e2e" only the designer
+#                "phase1" runs the Phase 1 batch; "e2e" the full end-to-end tests; "led-e2e" LED glow by day and night; "movesave" then "moveload" (with the save's guid) check signs moved the way Move It does survive a fresh-boot load; "despawnsave" then "despawnload" / "despawnload2" (with SignBuilder_Despawn.guid / SignBuilder_Despawn2.guid) check signs on raised roads and removed structures survive a reload; "fade" auto exposure and screen brightness around placement previews; "symbols-e2e" symbol libraries, the symbol picker and symbol signs; "shields-e2e" the US state and Canadian provincial route shields in the designer and on gantries; "theme-e2e" the theme builder: making, saving, using and deleting a theme; "editors-e2e" the designer and the gantry editor, used with the mouse; "features-e2e" undo and redo, and route markers; "bugs-e2e" editing moved signs, saving twice, failed renders and LED characters ("bugsave-e2e" then "bugsload": scripts/run-bugs.sh); "ui-e2e" only the designer
 #                UI tests (a couple of minutes); "debug" bakes one sign and idles with the UI
 #                DevTools on localhost:9444 (create spike/done.flag to quit early).
 #     save-guid  SaveGameMetadata guid to load (-startGame=...); omit for the ModTest save (or the last save on a
@@ -31,7 +31,9 @@ fi
 mkdir -p "$user_dir/ModsData/SignBuilder"
 printf '%s' "$mode" > "$user_dir/ModsData/SignBuilder/spike.flag"
 extra=""
-[[ "$mode" == "debug" || "$mode" == "uitest" || "$mode" == *e2e* ]] && extra=" -uiDeveloperMode"
+# Not for theme-e2e and editors-e2e: developer mode reloads the whole UI when a watched file changes (the Road Builder
+# mod's thumbnails, after a city loads), which drops an unsaved theme or design.
+[[ "$mode" == "debug" || "$mode" == "uitest" || ( "$mode" == *e2e* && "$mode" != "theme-e2e" && "$mode" != "editors-e2e" ) ]] && extra=" -uiDeveloperMode"
 # Without a save id, load the test save (its id is recorded by the previous run): "continue" would load whatever
 # was played last, and the harness refuses to run in any city but the test one.
 guid_file="$user_dir/ModsData/SignBuilder/test-save.guid"
@@ -66,3 +68,4 @@ if tasklist | grep -qi cities2.exe; then
   taskkill //IM Cities2.exe //F >/dev/null 2>&1 || true
 fi
 echo "Game exited. Results: $user_dir/ModsData/SignBuilder/spike"
+grep "FAILED" "$user_dir/ModsData/SignBuilder/spike/results.json" || true

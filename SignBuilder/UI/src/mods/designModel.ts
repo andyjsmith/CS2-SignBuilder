@@ -150,23 +150,40 @@ export function moveTo(design: Design, from: string, target: string, position: D
   return { design: next, path: findPath(next.items, moving) ?? from };
 }
 
-/** A part's name in the parts list; <labels> are the theme's route plate names. */
+/** A part's name in the parts list, as it reads on the sign; <labels> are the theme's route plate names. */
 export function describe(item: Item, labels?: Record<string, string>): string {
   switch (item.type) {
-    case "text": return `"${item.text}"`;
-    case "shield": return `Shield "${item.number ?? ""}"`;
+    case "text": return item.text || "Empty text";
+    case "shield": return `${labels?.[item.network] ?? "Shield"} ${item.number ?? ""}`.trim();
     case "symbol": return item.symbol ? `Symbol ${String(item.symbol).split("/").pop()!.replace(/-/g, " ")}` : "Symbol";
     case "chip": return "Chip";
     case "diagram": return `Diagram ${String(item.shape ?? "exit-left").replace("-", " ")}`;
-    case "led": return `LED "${(item.lines ?? [])[0] ?? ""}"`;
+    case "led": return (item.lines ?? []).filter((l: string) => l).join(" / ") || "LED text";
     case "panel": return item.side ? "Side panel" : "Panel";
-    case "tab": return "Tab";
+    case "tab": return "Exit tab";
     case "arrow": return `Arrow ${String(item.direction ?? "up").replace("-", " ")}`;
     case "row": return "Row";
     case "column": return "Column";
     case "divider": return "Divider";
     default: return item.type;
   }
+}
+
+/** What a sign says, short enough for a heading: its first lines, or its shields; <index> names one that says nothing. */
+export function titleOf(design: Design, index: number, labels?: Record<string, string>): string {
+  const found: string[] = [], shields: string[] = [];
+  const walk = (items: Item[]) => items.forEach((item) => {
+    // Exit numbers are left out: neighboring signs often share them.
+    if (item.type === "tab") return;
+    if (item.type === "text" && item.text) found.push(item.text);
+    if (item.type === "led") found.push(...(item.lines ?? []).filter((l: string) => l));
+    if (item.type === "shield") shields.push(describe(item, labels));
+    if (item.items) walk(item.items);
+  });
+  walk(design.items ?? []);
+  // Longer lines first: "TO" or "EXIT ONLY" say less than a destination.
+  const said = [...found.filter((t) => t.length > 5), ...shields, ...found.filter((t) => t.length <= 5)].slice(0, 2).join(", ");
+  return said ? (said.length > 30 ? said.slice(0, 29) + "…" : said) : `Sign ${index + 1}`;
 }
 
 /** What kind of part this is, as the heading over its settings. */
@@ -179,7 +196,7 @@ export function kindOf(item: Item, labels?: Record<string, string>): string {
     case "diagram": return "Diagram";
     case "led": return "LED text";
     case "panel": return item.side ? "Side panel" : "Panel";
-    case "tab": return "Tab";
+    case "tab": return "Exit tab";
     case "arrow": return "Arrow";
     case "row": return "Row";
     case "column": return "Column";

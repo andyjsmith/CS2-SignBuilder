@@ -1,6 +1,7 @@
 import { getModule } from "cs2/modding";
 import { Dropdown, DropdownToggle } from "cs2/ui";
 import { Children, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { UndoIcon } from "./Icons";
 import styles from "./SignEditor.module.scss";
 
 export type Option = { value: string; label?: string; icon?: any; title?: string; style?: any };
@@ -181,7 +182,9 @@ const GameDropdownTheme = load("game-ui/game/themes/game-dropdown.module.scss", 
  * Text input. <focusToken> changing (or autoFocus) puts the caret at the end of the text, so clicking a legend
  * on the preview lets you type straight away.
  */
-export const TextBox = (props: { value: string; onChange: (v: string) => void; focusToken?: number; autoFocus?: boolean; placeholder?: string }) => {
+export const TextBox = (props: { value: string; onChange: (v: string) => void; focusToken?: number; autoFocus?: boolean; placeholder?: string;
+  /** As wide as its container (the game's text box has a width of its own). */
+  fill?: boolean }) => {
   const wrap = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!props.autoFocus && !props.focusToken) return;
@@ -197,26 +200,38 @@ export const TextBox = (props: { value: string; onChange: (v: string) => void; f
   return (
     <div ref={wrap}>
       {VanillaTextInput ? (
-        <VanillaTextInput className={styles.input} type="text" multiline={1} value={props.value} placeholder={props.placeholder}
+        <VanillaTextInput className={props.fill ? styles.inputFill : styles.input} type="text" multiline={1} value={props.value} placeholder={props.placeholder}
           onChange={(e: any) => props.onChange((e.target as HTMLInputElement).value)} />
       ) : (
-        <input className={styles.input} type="text" value={props.value} placeholder={props.placeholder}
+        <input className={props.fill ? styles.inputFill : styles.input} type="text" value={props.value} placeholder={props.placeholder}
           onChange={(e) => props.onChange((e.target as HTMLInputElement).value)} />
       )}
     </div>
   );
 };
 
+/** Undo and redo buttons, for a title bar. */
+export const UndoButtons = (props: { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void }) => (
+  <div className={styles.undoRow}>
+    <div data-sb-undo className={props.canUndo ? styles.undoButton : styles.undoButtonOff} title="Undo (Ctrl+Z)" onClick={() => { if (props.canUndo) props.onUndo(); }}><UndoIcon /></div>
+    <div data-sb-redo className={props.canRedo ? styles.undoButton : styles.undoButtonOff} title="Redo (Ctrl+Y)" onClick={() => { if (props.canRedo) props.onRedo(); }}><UndoIcon redo /></div>
+  </div>
+);
+
 /** A number with - and + buttons; sizes are in the sign's own units (shown without a unit). */
 /**
  * A number: type it, or step it with - and + (Shift: 10 steps, Ctrl: a tenth of a step).
  */
-export const NumberBox = (props: { value: number; onChange: (v: number) => void; step?: number; unit?: string; min?: number; max?: number; compact?: boolean }) => {
+export const NumberBox = (props: { value: number; onChange: (v: number) => void; step?: number; unit?: string; min?: number; max?: number; compact?: boolean;
+  /** Decimal places kept (2 unless given). */
+  decimals?: number;
+}) => {
   const [text, setText] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const field = () => wrap.current?.querySelector("input") as HTMLInputElement | null;
   const step = props.step ?? 1;
-  const clamp = (v: number) => Math.min(props.max ?? Infinity, Math.max(props.min ?? 1, Math.round(v * 100) / 100));
+  const places = 10 ** (props.decimals ?? 2);
+  const clamp = (v: number) => Math.min(props.max ?? Infinity, Math.max(props.min ?? 1, Math.round(v * places) / places));
   const factor = (e: { shiftKey?: boolean; ctrlKey?: boolean }) => (e.shiftKey ? 10 : e.ctrlKey ? 0.1 : 1);
   const nudge = (direction: number, e: { shiftKey?: boolean; ctrlKey?: boolean }) => {
     setText(null);

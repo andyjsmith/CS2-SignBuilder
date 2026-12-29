@@ -26,7 +26,27 @@ ThemeTemplate/
   tools/font_metrics.py             works out a font's "scale" and "offset"
 ```
 
-## 1. Try it locally first
+## 1. Make it in the game
+
+Sign Builder has a theme builder, so you don't need to write any of the files below by hand:
+
+1. Open the Sign Builder and click **New theme** under the **Theme** list. Start blank or from a copy of any theme,
+   and give it a name and an id. Signs store the id, so it can't be changed later.
+2. Go through the pages: colors, fonts, sizes, route plates, arrows and symbols, presets and templates. The preview
+   and the **To check** list follow every change.
+3. For your own artwork and fonts, click **Open theme folder** and put the SVG, PNG, TTF or OTF files there. They
+   show up in the builder within a few seconds. Font sizes are measured from the file.
+4. Click **Save**, or **Save and use** to go back to the designer with the theme picked.
+
+**Edit theme** (next to **New theme**) opens it again. It's there for your own themes; make a copy to change a
+built-in or subscribed one. Deleted themes are moved to `ModsData/SignBuilder/DeletedThemes`, and each save keeps the
+previous version as `theme.json.bak`.
+
+The result is an ordinary theme folder in `ModsData/SignBuilder/Themes/<id>`: everything below applies to it, the
+builder keeps fields it has no controls for, and you can [publish it](#5-publishing-on-paradox-mods) as it is. A copy
+of a built-in theme borrows that theme's fonts (`@us/fonts/…`).
+
+### Or by hand
 
 You don't need to build anything to make a theme:
 
@@ -94,8 +114,8 @@ the manual.
   - Leave `file` out to use a font the game ships: "Noto Sans", "Noto Sans JP" or
     "Noto Sans SC" (as the built-in Japan, China and Russia themes do). Add `"weight": "bold"` for the bold face.
 - **`scale` and `offset`** make a text height mean the height of its capital letters, with the capitals' top
-  exactly at the top of the part. Run `python tools/font_metrics.py MyFont-Bold.ttf`, which needs
-  `pip install fonttools`.
+  exactly at the top of the part. The theme builder fills them in. By hand, run
+  `python tools/font_metrics.py MyFont-Bold.ttf`, which needs `pip install fonttools`.
 - **`hidden: true`** keeps a font out of the Font list. It's still usable from templates and presets, for
   example for exit tab numbers.
 - Only ship fonts whose license allows redistribution, and add a `SOURCES.txt` with their source and license.
@@ -132,6 +152,7 @@ Each entry is one kind of plate. The key (`"M"`) is stored in signs, and `label`
 | `font`, `wideFont`, `wide` | Number font. On `img` plates with `wide`, three-digit numbers are drawn `wide` × as wide, in `wideFont` |
 | `prefix` | Text before the number, such as `"A "` or `"E "` |
 | `radius`, `padX`, `minAspect` | Corner radius, side padding and minimum width ÷ height of `rect` plates (all × height) |
+| `backing` | Color of the square panel the plate is mounted on when it stands alone on a post (route markers). Without it the plate is cut to its shape |
 | `default` | Number a new plate starts with |
 | `group` | For long lists: the plate goes under that category (such as `"States"`) in the shield picker. A theme with any grouped plate offers its plates in the picker (with search) instead of as buttons, its other plates under "Routes" |
 
@@ -175,8 +196,9 @@ Each file in `templates/` is one sign: the same JSON the designer saves. The eas
 
 1. Design the sign in the game with your theme.
 2. Click **Save current as template**.
-3. Copy the file from `ModsData/SignBuilder/Templates` into your theme's `templates` folder.
-4. Give it a unique `"id"` and a `"name"`.
+3. In the theme builder, add it on the **Templates** page (which also takes the sign in the designer directly).
+   By hand: copy the file from `ModsData/SignBuilder/Templates` into your theme's `templates` folder, and give it a
+   unique `"id"` and a `"name"`.
 
 ```json
 {
@@ -208,7 +230,7 @@ alignment in a column). Sign-level fields are:
 
 - `scheme`, or `background` / `foreground` for custom colors;
 - `align`;
-- `board: "led"` for a message board;
+- `board: "led"` for a message board, `board: "markers"` for route markers (each part on a plate of its own);
 - `minLanes`, `laneKind` (`"local"`) or `minWidth`.
 
 A sign's `formatVersion` is the design format it was made with, and it never changes on its own. Signs made with

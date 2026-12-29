@@ -1,0 +1,24 @@
+{
+  "formatVersion": 2,
+  "theme": "us",
+  "id": "marker-reassurance",
+  "name": "Route marker",
+  "board": "markers",
+  "scheme": "white",
+  "align": "center",
+  "support": "ground",
+  "items": [
+    {
+      "type": "text",
+      "text": "NORTH",
+      "height": 8,
+      "font": "RG2014D"
+    },
+    {
+      "type": "shield",
+      "network": "US",
+      "number": "1",
+      "height": 30
+    }
+  ]
+}

@@ -2,13 +2,16 @@ import { Scrollable } from "cs2/ui";
 import { Dialog } from "./Dialog";
 import { openThemesFolder } from "./bindings";
 import { ReactNode, useEffect, useState } from "react";
-import { ArrowIcon, AlignIcon, SymbolIcon, ThemeArrowIcon, ThemeShieldIcon } from "./Icons";
+import { AddParts } from "./AddParts";
+import { ArrowIcon, AlignIcon, CaretIcon, FolderIcon, PlusIcon, SymbolIcon, ThemeArrowIcon, ThemeShieldIcon } from "./Icons";
 import { Choice, ColorBox, ColorRows, Field, Flow, NumberBox, Option, Select, Swatches, TextBox } from "./Controls";
-import { Design, Item, clone, duplicateItem, getItem, insertItem, kindOf, removeItem, updateItem } from "./designModel";
+import { Design, Item, clone, duplicateItem, getItem, insertItem, kindOf, moveItem, removeItem, updateItem } from "./designModel";
 import { PartsList } from "./PartsList";
-import { SignPreview, useRenderer } from "./SignPreview";
+import { NewTheme } from "./ThemeBuilder";
+import { useRenderer } from "./SignPreview";
+import { Stage } from "./Stage";
 import { Template, TemplateLibrary } from "./TemplateLibrary";
-import { LibrarySymbol, SymbolLibrary, Theme, ThemeShield, baseParts, blankFor, convertDesign, themeOf } from "./themeModel";
+import { LibrarySymbol, SymbolLibrary, Theme, ThemeShield, blankFor, convertDesign, isMarkers, themeOf, unitScale } from "./themeModel";
 import styles from "./SignEditor.module.scss";
 
 /** An arrow's style ("" for straight arrows): lane arrows saved before there were styles have none. */
@@ -117,9 +120,23 @@ const PANEL_SIDE: Option[] = [
   { value: "right", label: "Right side", title: "Down the sign's right edge, its full height" },
 ];
 
-/** Buttons (parts and presets to add), wrapped onto more rows where they do not fit. */
-const Palette = (props: { entries: { label: string; onClick: () => void }[] }) => (
-  <Flow>{props.entries.map((e) => <div key={e.label} className={styles.chip} onClick={e.onClick}>{e.label}</div>)}</Flow>
+/** A setting with its control at the right end of its row (numbers). */
+const Line = (props: { label: string; children: ReactNode }) => (
+  <div className={styles.settingLine}>
+    <div className={styles.settingName}>{props.label}</div>
+    {props.children}
+  </div>
+);
+
+/** The settings most parts never need, behind one row. */
+const More = (props: { label: string; open: boolean; onToggle: () => void; children: ReactNode }) => (
+  <>
+    <div className={styles.moreRow} data-sb-more={props.open ? "open" : "closed"} onClick={props.onToggle}>
+      <div className={styles.settingName}>{props.label}</div>
+      <CaretIcon up={props.open} />
+    </div>
+    {props.open && props.children}
+  </>
 );
 
 /** Alignment of one part within its column, overriding the sign's "Align lines". */
@@ -320,14 +337,21 @@ const ShieldPicker = (props: { theme: Theme; value?: string; onPick: (network: s
   );
 };
 
-/** The shield part's route, in a theme with grouped plates: the chosen plate and its name; opens the shield picker. */
-const ShieldField = (props: { item: Item; theme?: Theme; onOpen: () => void }) => {
-  const s = props.theme?.def.shields?.[props.item.network];
+/** The shield part's route, in a theme with grouped plates: the current plate, the theme's main ones, and the picker for all of them. */
+const ShieldField = (props: { item: Item; theme?: Theme; onOpen: () => void; onPick: (network: string) => void }) => {
+  const shields = props.theme?.def.shields ?? {};
+  const s = shields[props.item.network];
+  const main = Object.keys(shields).filter((id) => !shields[id].group);
+  const shown = s && !main.slice(0, 4).includes(props.item.network) ? [props.item.network, ...main.slice(0, 3)] : main.slice(0, 4);
   return (
-    <Field label="Route">
-      <div className={styles.symbolButton} onClick={props.onOpen}>
-        <ThemeShieldIcon theme={props.theme} network={props.item.network} size={28} />
-        <div className={styles.symbolButtonText}>{s ? s.label ?? props.item.network : "Choose route shield…"}</div>
+    <Field label={s ? `Route: ${s.label ?? props.item.network}` : "Route"}>
+      <div className={styles.plateRow}>
+        {shown.map((id) => (
+          <div key={id} className={id === props.item.network ? styles.plateOn : styles.plate} title={shields[id].label ?? id} onClick={() => props.onPick(id)}>
+            <ThemeShieldIcon theme={props.theme} network={id} size={shields[id].aspect && shields[id].aspect! > 1.3 ? 22 : 30} />
+          </div>
+        ))}
+        <div className={styles.plate} data-sb-all-shields title={`Choose from all ${Object.keys(shields).length} route shields`} onClick={props.onOpen}>All…</div>
       </div>
     </Field>
   );
@@ -349,6 +373,25 @@ const SymbolField = (props: { item: Item; theme?: Theme; libraries: Record<strin
           {sym && !own.includes(lib) && <span className={styles.symbolButtonLib}> · {props.libraries[lib]?.name ?? lib}</span>}
         </div>
       </div>
+    </Field>
+  );
+};
+
+/** The square panel a route marker's plate is mounted on: as its theme has it (<usual>), none (cut to its shape), or a color. */
+const BackingField = (props: { item: Item; usual?: string; onChange: (patch: Partial<Item>) => void }) => {
+  const own = props.item.backing as string | undefined;
+  const now = own ?? props.usual ?? "none";
+  // The theme's own way is stored as no setting.
+  const set = (backing: string) => props.onChange({ backing: backing === (props.usual ?? "none") ? undefined : backing });
+  const COLORS = [{ color: "#000000", title: "Black" }, { color: "#ffffff", title: "White" }];
+  const custom = now !== "none" && !COLORS.some((c) => c.color === now.toLowerCase());
+  return (
+    <Field label="Backing">
+      <ColorRows
+        lead={[<div key="none" className={now === "none" ? styles.choiceOn : styles.choice} title="No backing: the plate is cut to its shape" onClick={() => set("none")}>None</div>]}
+        colors={COLORS.map((c) => ({ ...c, on: now.toLowerCase() === c.color, onClick: () => set(c.color) }))}
+        custom={{ on: custom, onClick: () => set(custom ? now : "#1f4ea1") }} />
+      {custom && <ColorBox value={now} onChange={(c) => props.onChange({ backing: c })} />}
     </Field>
   );
 };
@@ -377,19 +420,24 @@ const MarginField = (props: { item: Item; onChange: (patch: Partial<Item>) => vo
 
 function ItemProperties(props: {
   item: Item; onChange: (patch: Partial<Item>) => void; focusToken: number; inRow: boolean; theme?: Theme; libraries: Record<string, SymbolLibrary>;
+  /** The sign is route markers: each part is a plate of its own. */
+  markers: boolean;
   /** Opens the symbol picker for this part. */
   onPickSymbol: () => void;
   /** Opens the shield picker for this part. */
   onPickShield: () => void;
+  /** Whether the less used settings are shown. */
+  more: boolean;
+  onMore: () => void;
 }) {
   const { item, onChange, theme } = props;
   const renderer = useRenderer();
   const def = theme?.def;
   const place = (
-    <>
+    <More label={props.inRow ? "Margins" : "Margins and position"} open={props.more} onToggle={props.onMore}>
       {!props.inRow && <PlaceField item={item} onChange={onChange} />}
       <MarginField item={item} onChange={onChange} />
-    </>
+    </More>
   );
   const fonts: Option[] = (def?.fonts ?? []).filter((f) => !f.hidden).map((f) => ({ value: f.family, label: f.label ?? f.family, style: { fontFamily: f.family } }));
   // Route plates: a row of buttons, or the shield picker for themes with grouped plates (US states, provinces).
@@ -402,9 +450,9 @@ function ItemProperties(props: {
     case "text":
       return (
         <>
-          <Field label="Text"><TextBox value={item.text ?? ""} focusToken={props.focusToken} onChange={(text) => onChange({ text })} /></Field>
-          <Field label="Letter height"><NumberBox value={item.height ?? def?.defaults?.textHeight ?? 16} onChange={(height) => onChange({ height })} /></Field>
-          <Field label="Letter spacing"><NumberBox value={item.tracking ?? 0} step={2} min={-20} onChange={(tracking) => onChange({ tracking: tracking || undefined })} /></Field>
+          <Field label="Text"><TextBox fill value={item.text ?? ""} focusToken={props.focusToken} onChange={(text) => onChange({ text })} /></Field>
+          <Line label="Letter height"><NumberBox compact value={item.height ?? def?.defaults?.textHeight ?? 16} onChange={(height) => onChange({ height })} /></Line>
+          <Line label="Letter spacing"><NumberBox compact value={item.tracking ?? 0} step={2} min={-20} onChange={(tracking) => onChange({ tracking: tracking || undefined })} /></Line>
           {fonts.length > 1 && <Field label="Font"><Select options={fonts} value={item.font ?? def?.defaults?.font ?? ""} onChange={(font) => onChange({ font })} /></Field>}
           <PartColorField item={item} theme={theme} onChange={onChange} />
           {place}
@@ -413,10 +461,11 @@ function ItemProperties(props: {
     case "shield":
       return (
         <>
-          {shieldPicker ? <ShieldField item={item} theme={theme} onOpen={props.onPickShield} />
+          {shieldPicker ? <ShieldField item={item} theme={theme} onOpen={props.onPickShield} onPick={(network) => onChange({ network })} />
             : <Field label="Route"><Choice options={networks} value={item.network} onChange={(network) => onChange({ network })} /></Field>}
-          <Field label="Number"><TextBox value={String(item.number ?? "")} focusToken={props.focusToken} onChange={(number) => onChange({ number })} /></Field>
-          <Field label="Size"><NumberBox value={item.height ?? def?.defaults?.shieldHeight ?? 36} step={2} onChange={(height) => onChange({ height })} /></Field>
+          <Field label="Number"><TextBox fill value={String(item.number ?? "")} focusToken={props.focusToken} onChange={(number) => onChange({ number })} /></Field>
+          <Line label="Size"><NumberBox compact value={item.height ?? def?.defaults?.shieldHeight ?? 36} step={2} onChange={(height) => onChange({ height })} /></Line>
+          {props.markers && <BackingField item={item} usual={def?.shields?.[item.network]?.backing} onChange={onChange} />}
           {place}
         </>
       );
@@ -458,7 +507,7 @@ function ItemProperties(props: {
             <Choice options={directions.map((a) => ({ value: a, icon: <ThemeArrowIcon theme={theme!.id} style={styleId} direction={a} library={library} box={arrowStyle?.box} />, title: a }))}
               perRow={arrowStyle?.perRow ?? 4} value={item.direction ?? "up"} onChange={(direction) => onChange({ direction })} />
           </Field>
-          <Field label="Size"><NumberBox value={item.height ?? def?.defaults?.arrowHeight ?? 24} step={2} onChange={(height) => onChange({ height })} /></Field>
+          <Line label="Size"><NumberBox compact value={item.height ?? def?.defaults?.arrowHeight ?? 24} step={2} onChange={(height) => onChange({ height })} /></Line>
           <PartColorField item={item} theme={theme} onChange={onChange} />
           {place}
         </>
@@ -502,7 +551,7 @@ function ItemProperties(props: {
       return (
         <>
           <SymbolField item={item} theme={theme} libraries={props.libraries} onOpen={props.onPickSymbol} />
-          <Field label="Size"><NumberBox value={item.height ?? def?.defaults?.shieldHeight ?? 36} step={2} onChange={(height) => onChange({ height })} /></Field>
+          <Line label="Size"><NumberBox compact value={item.height ?? def?.defaults?.shieldHeight ?? 36} step={2} onChange={(height) => onChange({ height })} /></Line>
           <PartColorField item={item} theme={theme} onChange={onChange} />
           <Field label="Display"><Choice options={SYMBOL_DISPLAY} value={item.box ? "box" : ""} onChange={(v) => onChange({ box: v === "box" ? item.box ?? {} : undefined })} /></Field>
           {item.box && (
@@ -552,7 +601,7 @@ function ItemProperties(props: {
                 onChange={(v) => onChange({ sharedLanes: Number(v) })} />
             </Field>
           )}
-          <Field label="Size"><NumberBox value={item.height ?? 50} step={2} onChange={(height) => onChange({ height })} /></Field>
+          <Line label="Size"><NumberBox compact value={item.height ?? 50} step={2} onChange={(height) => onChange({ height })} /></Line>
           <PartColorField item={item} theme={theme} onChange={onChange} />
           {place}
         </>
@@ -571,7 +620,7 @@ function ItemProperties(props: {
             ))}
             <div className={styles.chip} style={{ alignSelf: "flex-start" }} onClick={() => onChange({ lines: [...lines, ""] })}>Add line</div>
           </Field>
-          <Field label="Letter height"><NumberBox value={item.height ?? 12} onChange={(height) => onChange({ height })} /></Field>
+          <Line label="Letter height"><NumberBox compact value={item.height ?? 12} onChange={(height) => onChange({ height })} /></Line>
           <LedColorField label="LED color" value={item.color} onChange={(color) => onChange({ color })} />
           {place}
         </>
@@ -596,12 +645,17 @@ function ItemProperties(props: {
   }
 }
 
-export type DesignerAction = { label: string; primary?: boolean; onSelect: () => void; title?: string };
+export type DesignerAction = {
+  label: string; primary?: boolean; onSelect: () => void; title?: string;
+  /** Shown as a card with a picture. */
+  icon?: ReactNode;
+};
 
 /**
- * The sign designer: one sign at a time. Templates on the left, live preview and sign options in the middle,
- * parts on the right. Everything offered (fonts, colors, route plates, parts) comes from the sign's theme; the
- * actions row depends on what the sign is for (new sign, editing a placed one, a gantry sign).
+ * The sign designer: one sign at a time. Templates and parts to add on the left, the sign over a road in the
+ * middle, its parts and the settings of the selected one (or of the whole sign) on the right. Everything offered (fonts,
+ * colors, route plates, parts) comes from the sign's theme; the actions under the sign depend on what it is for (a new
+ * sign, a placed one, a gantry's).
  */
 export const Designer = (props: {
   design: Design;
@@ -618,6 +672,12 @@ export const Designer = (props: {
   onClose: () => void;
   /** Drawn over the dialog's content (the discard-changes question). */
   overlay?: ReactNode;
+  /** Opens one of the player's own themes in the theme builder. */
+  onEditTheme: (id: string) => void;
+  /** Why the last theme could not be made or opened. */
+  themeError?: string;
+  /** Undo and redo buttons, for the title bar. */
+  undo?: ReactNode;
   /** More options under the sign's own (a placed roadside sign's lights). */
   extra?: ReactNode;
 }) => {
@@ -625,6 +685,10 @@ export const Designer = (props: {
   const [selected, setSelected] = useState<string | null>(null);
   // The symbol picker (or shield picker), open for the selected symbol (or shield) part.
   const [picking, setPicking] = useState(false);
+  const [newTheme, setNewTheme] = useState(false);
+  const [side, setSide] = useState<"templates" | "add">("templates");
+  const [night, setNight] = useState(false);
+  const [more, setMore] = useState(false);
   const renderer = useRenderer();
   useEffect(() => setPicking(false), [selected]);
   // For the in-game tests: select a part the way a click does, open the symbol picker, read the design (test builds only).
@@ -645,10 +709,13 @@ export const Designer = (props: {
   const theme = themeOf(props.themes, design);
   const def = theme?.def;
   const custom = !!design.background;
+  const markers = isMarkers(design);
   const widthMode = design.minLanes ? "lanes" : design.minWidth ? "custom" : "auto";
   const labels = Object.fromEntries(Object.entries(def?.shields ?? {}).map(([id, s]) => [id, s.label ?? id]));
 
   const item = selected != null ? getItem(design, selected) : null;
+  // Undoing can take away the selected part.
+  useEffect(() => { if (selected != null && !item) setSelected(null); }, [selected, item]);
   const update = (patch: Partial<Item>) => { if (selected != null) setDesign(updateItem(design, selected, patch)); };
   // <insert> "first": the preset goes at the top of the sign (a panel across its top, like an E-ZPass panel).
   const add = (made: Item, insert?: "first") => {
@@ -660,44 +727,101 @@ export const Designer = (props: {
       return;
     }
     // Tabs and panels belong to the sign itself, so they go at its top level (a panel after the selected part's top-level part).
+    // Anything else goes inside the selected row, column, chip, panel or tab, or after the selected part.
+    if (selected != null && item?.items && made.type !== "tab" && made.type !== "panel") {
+      const d = clone(design);
+      const into = getItem(d, selected)!.items as Item[];
+      into.push(clone(made));
+      setDesign(d);
+      setSelected(`${selected}.${into.length - 1}`);
+      return;
+    }
     const anchor = made.type === "tab" ? null : made.type === "panel" ? selected?.split(".")[0] ?? null : selected;
     const r = insertItem(design, anchor, clone(made));
     setDesign(r.design);
     setSelected(r.path);
   };
+  const duplicate = (path: string) => { const r = duplicateItem(design, path); setDesign(r.design); setSelected(r.path); };
+  const remove = (path: string) => { setDesign(removeItem(design, path)); setSelected(null); };
   const templates = props.templates.filter((t) => (t.design.theme ?? "us") === (theme?.id ?? "us"));
 
+  const cards = props.actions.filter((a) => a.icon);
   return (
-    <Dialog dock="center" title={props.title} className={styles.panel} onClose={props.onClose}>
-      <div className={styles.body}>
-        <div className={styles.column}>
-          <div className={styles.heading}>Theme</div>
-          <div className={styles.inlineRow}>
-            <Select options={[...props.themes].sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ value: t.id, label: t.name, title: t.def.description }))} value={theme?.id ?? "us"}
-              onChange={(id) => { const to = props.themes.find((t) => t.id === id); if (to) { setDesign(convertDesign(design, to)); setSelected(null); } }} />
-            <div className={styles.chip} style={{ margin: "0 0 0 6rem" }} title="Add your own themes here (one folder each); they appear when the Sign Builder is opened again"
-              onClick={() => openThemesFolder()}>Folder</div>
+    <Dialog dock="center" title={props.title} className={styles.designer} onClose={props.onClose} tools={props.undo}
+      header={
+        <div className={styles.inlineRow}>
+          <Select options={[...props.themes].sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ value: t.id, label: t.name, title: t.def.description }))} value={theme?.id ?? "us"}
+            onChange={(id) => { const to = props.themes.find((t) => t.id === id); if (to) { setDesign(convertDesign(design, to, theme)); setSelected(null); } }} />
+          <div className={styles.barButton} title="Make your own theme: start blank or from a copy of any theme" onClick={() => setNewTheme(true)}>New theme</div>
+          {theme?.own && <div className={styles.barButton} title="Open this theme in the theme builder" onClick={() => props.onEditTheme(theme.id)}>Edit theme</div>}
+          <div className={styles.iconButton} title="Your own themes (one folder each). Folders you add here appear when the Sign Builder is opened again"
+            onClick={() => openThemesFolder()}><FolderIcon /></div>
+          {props.themeError && !newTheme && <div className={styles.barError}>{props.themeError}</div>}
+        </div>
+      }>
+      <div className={styles.designerBody}>
+        <div className={styles.designerLeft}>
+          <div className={styles.segments}>
+            <div className={side === "templates" ? styles.segmentOn : styles.segment} onClick={() => setSide("templates")}>Templates</div>
+            <div className={side === "add" ? styles.segmentOn : styles.segment} data-sb-add onClick={() => setSide("add")}>Add part</div>
           </div>
-          <div className={styles.heading}>Templates</div>
-          <TemplateLibrary templates={templates} current={design}
-            onPick={(t) => props.onLoad(clone(t.design), () => setSelected(null))} onSaved={props.onTemplateSaved} />
-          <div className={styles.chip} style={{ alignSelf: "flex-start", marginTop: "6rem" }} onClick={() => props.onLoad(blankFor(theme), () => setSelected(null))}>New blank sign</div>
+          {side === "templates" ? (
+            <TemplateLibrary templates={templates} current={design} onSaved={props.onTemplateSaved}
+              onPick={(t) => props.onLoad(clone(t.design), () => setSelected(null))} onBlank={() => props.onLoad(blankFor(theme), () => setSelected(null))} />
+          ) : <AddParts theme={theme} markers={markers} onAdd={add} />}
         </div>
 
-        <div className={styles.center}>
-          <div className={styles.preview}>
-            <SignPreview design={design} selected={selected}
-              onSelect={(p) => { setSelected(p); if (p) setFocusToken(focusToken + 1); }} maxWidth={560} maxHeight={270} />
+        <div className={styles.designerCenter}>
+          <Stage design={design} selected={selected} onSelect={(p) => { setSelected(p); if (p) setFocusToken(focusToken + 1); }} night={night} onNight={setNight}
+            onMove={(delta) => { const r = moveItem(design, selected!, delta); setDesign(r.design); setSelected(r.path); }}
+            onDuplicate={() => duplicate(selected!)} onDelete={() => remove(selected!)} />
+          <div className={styles.placeBar}>
+            {cards.length > 0 && <div className={styles.placeAs}>Place as</div>}
+            {props.actions.map((a) => a.icon ? (
+              <div key={a.label} className={a === cards[cards.length - 1] ? styles.placeCardLast : styles.placeCard} title={a.title} onClick={a.onSelect}>
+                {a.icon}
+                <div className={styles.placeCardName}>{a.label}</div>
+              </div>
+            ) : (
+              <div key={a.label} className={a.primary ? styles.placePrimary : styles.placeOther} title={a.title} onClick={a.onSelect}>{a.label}</div>
+            ))}
           </div>
-          <Scrollable vertical trackVisibility="scrollable" className={styles.optionsScroll}>
-          <div className={styles.signOptions}>
+        </div>
+
+        <div className={styles.designerRight}>
+          <Scrollable vertical trackVisibility="scrollable" className={styles.partsScroll}>
+            <PartsList design={design} selected={selected} onSelect={setSelected} labels={labels} theme={theme}
+              onChange={(d, path) => { setDesign(d); setSelected(path); }} onDelete={remove} onDuplicate={duplicate} />
+          </Scrollable>
+          {/* The scrollbar keeps its own space: drawn over the settings, it covered the controls at their right edge. */}
+          <Scrollable vertical trackVisibility="reserve" className={styles.settingsScroll}>
+          <div className={styles.settingsTitle}>{item ? kindOf(item, labels) : "Whole sign"}</div>
+          {item ? (
+            <>
+              {item.items && (
+                <div className={styles.addInside} onClick={() => setSide("add")}><PlusIcon size={0.9} /><span style={{ marginLeft: "6rem" }}>Add a part inside</span></div>
+              )}
+              <ItemProperties item={item} onChange={update} focusToken={focusToken} markers={markers} theme={theme} libraries={props.libraries}
+                more={more} onMore={() => setMore(!more)}
+                onPickSymbol={() => setPicking(true)}
+                onPickShield={() => setPicking(true)}
+                inRow={selected!.includes(".") && getItem(design, selected!.split(".").slice(0, -1).join("."))?.type === "row"} />
+            </>
+          ) : (
+            <>
             <Field label="Sign type">
-              <Choice options={[{ value: "", label: "Standard" }, { value: "led", label: "Message board", title: "A black LED panel: lit dot-matrix lettering" }]}
+              <Choice options={[{ value: "", label: "Standard" }, { value: "led", label: "LED board", title: "A black LED panel: lit dot-matrix lettering" },
+                { value: "markers", label: "Markers", title: "Route shields, words and arrows on plates of their own, stacked on a slim post" }]}
                 value={design.board ?? ""} onChange={(board) => {
                   const d: Design = { ...design, board: board || undefined };
                   if (!board) delete d.board;
                   delete d.foreground;
                   delete d.background;
+                  // Route markers are mostly black on white plates, centered on their post.
+                  if (board === "markers") {
+                    if (def?.schemes?.white) d.scheme = "white";
+                    d.align = "center";
+                  }
                   setDesign(d);
                 }} />
             </Field>
@@ -718,16 +842,9 @@ export const Designer = (props: {
                 <Field label="Legend"><ColorBox value={design.foreground ?? "#ffffff"} onChange={(foreground) => setDesign({ ...design, foreground })} /></Field>
               </div>
             )}
-            <Field label="Add part">
-              <Palette entries={baseParts(theme).map((p) => ({ label: p.label, onClick: () => add(p.item) }))} />
-            </Field>
-            {(def?.presets ?? []).length > 0 && (
-              <Field label="Add preset">
-                <Palette entries={def!.presets!.map((p) => ({ label: p.label, onClick: () => add(p.item, p.insert) }))} />
-              </Field>
-            )}
+            {!markers && (
             <Field label="Width">
-              <div className={styles.inlineRow}>
+              <>
                 <Choice options={[{ value: "auto", label: "Fit text" }, { value: "lanes", label: "Lanes", title: "At least this many lanes wide (4 m lanes at 100% size)" },
                   { value: "custom", label: "At least" }]} value={widthMode}
                   onChange={(v) => {
@@ -736,43 +853,19 @@ export const Designer = (props: {
                     delete d.minWidth;
                     delete d.laneKind;
                     if (v === "lanes") d.minLanes = 1;
-                    if (v === "custom") d.minWidth = 96;
+                    if (v === "custom") d.minWidth = 96 * unitScale(def);
                     setDesign(d);
                   }} />
+                <div className={styles.inlineRow}>
                 {widthMode === "lanes" && <NumberBox compact value={design.minLanes} min={1} onChange={(minLanes) => setDesign({ ...design, minLanes })} />}
                 {widthMode === "lanes" && <Choice options={LANE_KIND} value={design.laneKind ?? ""} onChange={(laneKind) => setDesign({ ...design, laneKind: laneKind || undefined })} />}
                 {widthMode === "custom" && <NumberBox compact value={design.minWidth} step={12} onChange={(minWidth) => setDesign({ ...design, minWidth })} />}
-              </div>
+                </div>
+              </>
             </Field>
-            <Field label="Align lines"><Choice options={ALIGN} value={design.align ?? "start"} onChange={(align) => setDesign({ ...design, align })} /></Field>
+            )}
+            <Field label="Align lines"><Choice options={ALIGN} value={design.align ?? (markers ? "center" : "start")} onChange={(align) => setDesign({ ...design, align })} /></Field>
             {props.extra}
-          </div>
-          </Scrollable>
-          <div className={styles.actions}>
-            {props.actions.some((a) => a.primary) && props.actions.length > 2 && <div className={styles.placeAs}>Place as:</div>}
-            {props.actions.map((a, i) => a.primary ? (
-              <div key={a.label} className={styles.primaryButton} title={a.title} onClick={a.onSelect}>{a.label}</div>
-            ) : (
-              <div key={a.label} className={styles.chip} title={a.title} style={{ alignSelf: "center", marginLeft: i === 0 ? "0rem" : "6rem" }} onClick={a.onSelect}>{a.label}</div>
-            ))}
-          </div>
-        </div>
-
-        <div className={styles.column}>
-          {/* The scrollbar keeps its own space: drawn over the parts, it covered the controls at their right edge. */}
-          <Scrollable vertical trackVisibility="reserve" className={styles.partsScroll}>
-          <div className={styles.heading}>Parts</div>
-          <PartsList design={design} selected={selected} onSelect={setSelected} labels={labels}
-            onChange={(d, path) => { setDesign(d); setSelected(path); }}
-            onDelete={(path) => { setDesign(removeItem(design, path)); setSelected(null); }}
-            onDuplicate={(path) => { const r = duplicateItem(design, path); setDesign(r.design); setSelected(r.path); }} />
-          {item && (
-            <>
-              <div className={styles.heading}>{kindOf(item, labels)}</div>
-              <ItemProperties item={item} onChange={update} focusToken={focusToken} theme={theme} libraries={props.libraries}
-                onPickSymbol={() => setPicking(true)}
-                onPickShield={() => setPicking(true)}
-                inRow={selected!.includes(".") && getItem(design, selected!.split(".").slice(0, -1).join("."))?.type === "row"} />
             </>
           )}
           </Scrollable>
@@ -789,6 +882,7 @@ export const Designer = (props: {
               type: "arrow", library: a.library, style: a.style || undefined, direction: a.direction, symbol: undefined, box: undefined, color: item.color,
             })} />
         )}
+        {newTheme && <NewTheme themes={props.themes} from={theme} error={props.themeError} onClose={() => setNewTheme(false)} />}
         {props.overlay}
       </div>
     </Dialog>

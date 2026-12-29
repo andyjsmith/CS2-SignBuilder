@@ -53,6 +53,8 @@ namespace SignBuilder.Tools
         private int m_FacesVersion;
         // The arrangement changed since it was opened (a new gantry is always unsaved).
         private bool m_Changed;
+        // Designs that could not be drawn.
+        private readonly HashSet<JObject> m_Failed = new();
 
         // Right mouse button in free placement: a drag rotates, a click without dragging cancels.
         private bool m_RightDown;
@@ -114,6 +116,8 @@ namespace SignBuilder.Tools
             m_Mode = mode;
             m_Changed = false;
             m_PreviewKey = null;
+            m_Undo.Clear();
+            m_Redo.Clear();
             m_ToolSystem.activeTool = this;
             Status();
         }
@@ -132,6 +136,11 @@ namespace SignBuilder.Tools
         private void Status()
         {
             var replacing = m_Replacing != Entity.Null ? " (replaces the original)" : "";
+            if (m_Designs.Any(m_Failed.Contains))
+            {
+                m_UI.SetStatus($"{(m_Designs.Count > 1 ? "A sign" : "The sign")} could not be drawn: {m_FailedWhy}.");
+                return;
+            }
             m_UI.SetStatus(m_Mode switch
             {
                 Mode.Posts => (m_Options.Free ? "Click to place the sign" : "Click beside a road to place the sign") + replacing + ". Right-click to stop.",
@@ -145,6 +154,7 @@ namespace SignBuilder.Tools
             m_Designs.Clear();
             m_Faces.Clear();
             m_Shapes.Clear();
+            m_Failed.Clear();
             m_ViewBack = false;
             foreach (var d in designs) AddSign(d, bake: false);
             for (var i = 0; i < m_Designs.Count; i++) Bake(i);
@@ -160,13 +170,23 @@ namespace SignBuilder.Tools
             if (bake) Bake(m_Designs.Count - 1);
         }
 
+        private string m_FailedWhy;
+
         private void Bake(int index)
         {
             var design = m_Designs[index];
             SignBuilderRuntime.Run(AssemblyBuilder.BakeAll(new[] { design }, faces =>
             {
-                // The sign may have been removed or replaced meanwhile.
-                if (index >= m_Designs.Count || !ReferenceEquals(m_Designs[index], design)) return;
+                // The sign may have been moved in the list, replaced or removed meanwhile.
+                index = m_Designs.FindIndex(d => ReferenceEquals(d, design));
+                if (index < 0) return;
+                if (faces == null)
+                {
+                    m_FailedWhy = SignBuilderRuntime.Baker.LastError ?? "the renderer did not answer";
+                    m_Failed.Add(design);
+                    if (Active) Status();
+                    return;
+                }
                 m_Faces[index] = faces?.FirstOrDefault();
                 m_Shapes[index] = m_Faces[index] == null ? null : PanelShape.Rects(m_Faces[index].Texture);
                 m_FacesVersion++;
@@ -256,11 +276,88 @@ namespace SignBuilder.Tools
         /// <summary>The lowest overhead signs may go: their bottom edge at the road surface.</summary>
         private const float kMinOverheadClearance = 5.3f;
 
-        private void RepinFree() => m_Pinned = PlacementContext.FreeSnap(m_FreePoint, m_Options.Angle, m_Options);
+        private void RepinFree()
+        {
+            var tilt = m_Pinned?.Tilt ?? quaternion.identity;
+            m_Pinned = PlacementContext.FreeSnap(m_FreePoint, m_Options.Angle, m_Options);
+            m_Pinned.Tilt = tilt;
+        }
+
+        // ------------------------------------------------------------------ undo
+
+        /// <summary>The arrangement as it was before a change.</summary>
+        private sealed class Snapshot
+        {
+            public List<JObject> Designs;
+            public List<Rendering.BakedFace> Faces;
+            public List<List<UnityEngine.Rect>> Shapes;
+            public LayoutOptions Options;
+            public RoadProbe.Snap Pinned;
+            public float3 FreePoint;
+            public bool ViewBack;
+            public bool Changed;
+        }
+
+        private const int kUndoLimit = 100;
+        private readonly List<Snapshot> m_Undo = new();
+        private readonly List<Snapshot> m_Redo = new();
+        private string m_UndoKey;
+        private float m_UndoAt;
+
+        private Snapshot Now() => new Snapshot
+        {
+            // Designs are replaced, never changed, so the lists are enough.
+            Designs = m_Designs.ToList(), Faces = m_Faces.ToList(), Shapes = m_Shapes.ToList(), Options = m_Options.Clone(),
+            Pinned = m_Pinned, FreePoint = m_FreePoint, ViewBack = m_ViewBack, Changed = m_Changed,
+        };
+
+        /// <summary>
+        /// Keeps <paramref name="before"/> to go back to, if the arrangement is different now. Changes of one kind
+        /// (<paramref name="key"/>) within a second of each other, such as nudges or a drag, are undone together.
+        /// </summary>
+        private void Remember(Snapshot before, string key)
+        {
+            var same = ReferenceEquals(before.Pinned, m_Pinned) && before.Designs.SequenceEqual(m_Designs)
+                && JsonConvert.SerializeObject(before.Options) == JsonConvert.SerializeObject(m_Options);
+            if (same) return;
+            var now = UnityEngine.Time.realtimeSinceStartup;
+            if (key != m_UndoKey || now - m_UndoAt > 1f || m_Undo.Count == 0)
+            {
+                m_Undo.Add(before);
+                if (m_Undo.Count > kUndoLimit) m_Undo.RemoveAt(0);
+            }
+            m_UndoKey = key;
+            m_UndoAt = now;
+            m_Redo.Clear();
+        }
+
+        private void GoBack(List<Snapshot> from, List<Snapshot> to)
+        {
+            if (from.Count == 0 || m_Busy) return;
+            to.Add(Now());
+            var s = from[from.Count - 1];
+            from.RemoveAt(from.Count - 1);
+            m_UndoKey = null;
+            m_Designs.Clear();
+            m_Designs.AddRange(s.Designs);
+            m_Faces.Clear();
+            m_Faces.AddRange(s.Faces);
+            m_Shapes.Clear();
+            m_Shapes.AddRange(s.Shapes);
+            m_Options = s.Options.Clone();
+            m_Pinned = s.Pinned;
+            m_FreePoint = s.FreePoint;
+            m_ViewBack = s.ViewBack;
+            m_Changed = s.Changed;
+            m_FacesVersion++;
+            m_PreviewFaceMaterials = null;
+            // Signs that were still being drawn when it was kept.
+            for (var i = 0; i < m_Designs.Count; i++) if (m_Faces[i] == null && !m_Failed.Contains(m_Designs[i])) Bake(i);
+        }
 
         /// <summary>
         /// Arrangement panel operations (JSON { op, ... }): type, span, side, reverse, scale, addSign, removeSign,
-        /// replaceSign, moveSign (drop at x, snapping to lanes), slot, nudge, auto, build, cancel, repick.
+        /// replaceSign, moveSign (drop at x, snapping to lanes), signSize, slot, nudge, auto, build, cancel, repick.
         /// </summary>
         public void Arrange(string json)
         {
@@ -269,9 +366,19 @@ namespace SignBuilder.Tools
             try { a = JObject.Parse(json); } catch { return; }
             var i = (int?)a["index"] ?? -1;
             var op = (string)a["op"];
-            if (op != "view" && op != "build" && op != "cancel") m_Changed = true;
+            if (op == "undo" || op == "redo")
+            {
+                GoBack(op == "undo" ? m_Undo : m_Redo, op == "undo" ? m_Redo : m_Undo);
+                Status();
+                return;
+            }
+            var before = op == "view" || op == "build" || op == "cancel" || op == "retry" ? null : Now();
+            if (before != null) m_Changed = true;
             switch (op)
             {
+                case "retry":
+                    foreach (var k in Enumerable.Range(0, m_Designs.Count).Where(k => m_Failed.Remove(m_Designs[k])).ToList()) Bake(k);
+                    break;
                 case "type": m_Options.Type = (string)a["value"]; break;
                 case "span": m_Options.Span = (string)a["value"]; break;
                 case "side": m_Options.LeftSide = (string)a["value"] == "left"; break;
@@ -303,7 +410,12 @@ namespace SignBuilder.Tools
                     if (i >= 0 && !m_Options.ExtraRoads.Remove(i)) m_Options.ExtraRoads.Add(i);
                     break;
                 case "addSign":
-                    if (a["design"] is JObject added) AddSign(added);
+                    if (a["design"] is JObject added)
+                    {
+                        AddSign(added);
+                        // Added at a spot on the beam rather than beside the others.
+                        if (a["x"] != null) MoveSign(m_Designs.Count - 1, (float)a["x"], true);
+                    }
                     break;
                 case "removeSign":
                     if (i >= 0 && i < m_Designs.Count)
@@ -325,7 +437,7 @@ namespace SignBuilder.Tools
                         Bake(i);
                     }
                     break;
-                case "moveSign": if (i >= 0) MoveSign(i, (float?)a["x"] ?? 0f, (bool?)a["snap"] ?? true); break;
+                case "moveSign": if (i >= 0) { HoldOthers(i); MoveSign(i, (float?)a["x"] ?? 0f, (bool?)a["snap"] ?? true); } break;
                 case "slot":
                     if (i >= 0)
                     {
@@ -342,6 +454,13 @@ namespace SignBuilder.Tools
                     {
                         m_Options.EnsureSigns(i + 1);
                         m_Options.Signs[i].Offset += (float?)a["value"] ?? 0f;
+                    }
+                    break;
+                case "signSize": // percent of the gantry's sign size
+                    if (i >= 0)
+                    {
+                        m_Options.EnsureSigns(i + 1);
+                        m_Options.Signs[i].Scale = math.clamp(((float?)a["value"] ?? 100f) / 100f, 0.4f, 2f);
                     }
                     break;
                 case "raiseSign":
@@ -364,7 +483,26 @@ namespace SignBuilder.Tools
                     Adjust((string)a["op"]);
                     break;
             }
+            if (before != null) Remember(before, $"{op} {i} {(string)a["field"]}");
             Status();
+        }
+
+        /// <summary>
+        /// Keeps the automatically placed signs beside sign <paramref name="index"/> where they are now: with one of them
+        /// taken out and moved, the rest would center themselves again and push the moved one away from the mouse.
+        /// </summary>
+        private void HoldOthers(int index)
+        {
+            var xs = m_LastPlacement?.SignXs;
+            if (xs == null || xs.Length != m_Designs.Count) return;
+            m_Options.EnsureSigns(m_Designs.Count);
+            for (var k = 0; k < m_Designs.Count; k++)
+            {
+                var slot = m_Options.Signs[k];
+                if (k == index || slot.Mode != "auto" || slot.Back != m_Options.Signs[index].Back) continue;
+                slot.Offset = FreeOffsetOf(k);
+                slot.Mode = "free";
+            }
         }
 
         /// <summary>
@@ -424,6 +562,24 @@ namespace SignBuilder.Tools
             m_UI.SetStatus("");
         }
 
+        private Entity m_NamedEdge;
+        private string m_RoadName = "";
+
+        /// <summary>The name of the road the gantry is pinned to ("" when it stands free or the road is not known).</summary>
+        private string RoadName()
+        {
+            var edge = m_Pinned?.Edge ?? Entity.Null;
+            if (edge == m_NamedEdge) return m_RoadName;
+            m_NamedEdge = edge;
+            m_RoadName = "";
+            if (edge != Entity.Null && EntityManager.Exists(edge) && EntityManager.HasComponent<Aggregated>(edge))
+            {
+                var road = EntityManager.GetComponentData<Aggregated>(edge).m_Aggregate;
+                if (road != Entity.Null && EntityManager.Exists(road)) m_RoadName = World.GetOrCreateSystemManaged<Game.UI.NameSystem>().GetRenderedLabelName(road) ?? "";
+            }
+            return m_RoadName;
+        }
+
         /// <summary>
         /// The arrangement panel's data for the side being viewed, in its drivers' view (their right = +x): lanes,
         /// deck, structure, posts and that side's signs (with their index among all signs).
@@ -451,7 +607,7 @@ namespace SignBuilder.Tools
                     ["x"] = V(p.SignXs != null && i < p.SignXs.Length ? p.SignXs[i] : 0f),
                     ["w"] = sizes[i].x, ["h"] = sizes[i].y, ["ready"] = m_Faces[i] != null,
                     ["mode"] = slot.Mode, ["lane"] = slot.Lane, ["fromRight"] = slot.FromRight, ["offset"] = slot.Offset,
-                    ["raise"] = slot.Raise,
+                    ["raise"] = slot.Raise, ["size"] = slot.Scale,
                     ["design"] = m_Designs[i],
                 });
             }
@@ -476,7 +632,12 @@ namespace SignBuilder.Tools
                 ["reverse"] = m_Options.Reverse, ["free"] = m_Options.Free, ["scale"] = m_Options.SignScale / LayoutOptions.kDefaultScale,
                 ["lift"] = m_Options.Lift, ["angle"] = m_Options.Angle, ["elevation"] = m_Options.Elevation, ["width"] = m_Options.FreeWidth,
                 ["replacing"] = m_Replacing != Entity.Null, ["busy"] = m_Busy, ["lights"] = m_Options.Lights, ["gap"] = m_Options.RoadGap,
+                ["road"] = RoadName(),
+                // Room under the lowest sign (or the beam, without signs), meters above the road.
+                ["clear"] = sizes.Count == 0 || p.SignCenters == null ? GantryFactory.kMountHeight + m_Options.Lift
+                    : Enumerable.Range(0, math.min(sizes.Count, p.SignCenters.Length)).Min(k => p.SignCenters[k].y - sizes[k].y * 0.5f),
                 ["dirty"] = m_Changed || m_Replacing == Entity.Null,
+                ["canUndo"] = m_Undo.Count > 0, ["canRedo"] = m_Redo.Count > 0, ["failed"] = m_Designs.Count(m_Failed.Contains),
             }.ToString(Formatting.None);
         }
 
@@ -492,8 +653,8 @@ namespace SignBuilder.Tools
 
         /// <summary>Sign sizes in meters at the current scale; signs still baking use a placeholder size.</summary>
         private List<UnityEngine.Vector2> Sizes() =>
-            m_Faces.Select(f => f == null ? new UnityEngine.Vector2(3f, 2f) * m_Options.SignScale / LayoutOptions.kDefaultScale * 0.7f
-                : new UnityEngine.Vector2(f.WidthMeters, f.HeightMeters) * m_Options.SignScale).ToList();
+            m_Faces.Select((f, i) => f == null ? new UnityEngine.Vector2(3f, 2f) * m_Options.ScaleOf(i) / LayoutOptions.kDefaultScale * 0.7f
+                : new UnityEngine.Vector2(f.WidthMeters, f.HeightMeters) * m_Options.ScaleOf(i)).ToList();
 
         // ------------------------------------------------------------------ update
 
@@ -583,8 +744,10 @@ namespace SignBuilder.Tools
                     var road = RoadAlongside(entity);
                     if (road > 0 && road != m_LastPlacement?.BaseRoad)
                     {
+                        var before = Now();
                         m_Changed = true;
                         if (!m_Options.ExtraRoads.Remove(road)) m_Options.ExtraRoads.Add(road);
+                        Remember(before, "road");
                     }
                 }
                 if (m_Pinned != null) DrawPreview(m_Pinned, "pinned " + m_Pinned.Point);
@@ -648,6 +811,16 @@ namespace SignBuilder.Tools
         {
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard == null) return;
+            var used = keyboard.pageUpKey.wasPressedThisFrame || keyboard.pageDownKey.wasPressedThisFrame
+                || ((keyboard.altKey.isPressed || keyboard.ctrlKey.isPressed) && math.abs(UnityEngine.InputSystem.Mouse.current?.scroll.ReadValue().y ?? 0f) > 0.01f);
+            if (!used) return;
+            var before = m_Mode == Mode.Arrange ? Now() : null;
+            HandleKeys(keyboard);
+            if (before != null) Remember(before, "keys");
+        }
+
+        private void HandleKeys(UnityEngine.InputSystem.Keyboard keyboard)
+        {
             // Alt + mouse wheel: distance from the road; Ctrl + mouse wheel: height. (Shift is left to the camera.)
             var mouse = UnityEngine.InputSystem.Mouse.current;
             var wheel = mouse?.scroll.ReadValue().y ?? 0f;
@@ -678,8 +851,10 @@ namespace SignBuilder.Tools
                 if (math.abs(x - m_RightStartX) > 4f) m_RightDragged = true;
                 if (m_RightDragged)
                 {
+                    var before = m_Mode == Mode.Arrange ? Now() : null;
                     m_Options.Angle = ((m_Options.Angle + (x - m_RightLastX) * 0.5f) % 360f + 360f) % 360f;
                     if (m_Mode == Mode.Arrange && m_Pinned != null) RepinFree();
+                    if (before != null) Remember(before, "turn");
                 }
                 m_RightLastX = x;
                 return false;
@@ -688,10 +863,15 @@ namespace SignBuilder.Tools
             return !m_RightDragged;
         }
 
+        /// <summary>Route markers stand on slim round posts, other roadside signs on steel beams.</summary>
+        private static void PickPosts(LayoutOptions options, List<JObject> designs) =>
+            options.Pole = options.Type == "ground" && designs.Count == 1 && (string)designs[0]["board"] == "markers";
+
         private string OptionsKey => JsonConvert.SerializeObject(m_Options) + "|" + m_FacesVersion;
 
         private void DrawPreview(RoadProbe.Snap snap, string key)
         {
+            PickPosts(m_Options, m_Designs);
             key += OptionsKey;
             if (key != m_PreviewKey)
             {
@@ -702,7 +882,7 @@ namespace SignBuilder.Tools
                 if (FacesReady)
                 {
                     if (m_PreviewMesh != null) UnityEngine.Object.Destroy(m_PreviewMesh);
-                    m_PreviewMesh = AssemblyBuilder.Merge(placement.Support, m_Faces, placement.SignCenters, m_Options.SignScale, placement.SignBack);
+                    m_PreviewMesh = AssemblyBuilder.Merge(placement.Support, m_Faces, placement.SignCenters, m_Options, placement.SignBack);
                     m_PreviewOrigin = placement.Origin;
                     m_PreviewRotation = placement.Rotation;
                 }
@@ -726,46 +906,61 @@ namespace SignBuilder.Tools
 
         private void BuildPinned()
         {
-            if (m_Pinned == null || m_Designs.Count == 0 || !FacesReady) return;
-            Build(m_Pinned, m_Replacing != Entity.Null ? "Saved." : "Built.", afterwards: () =>
+            if (m_Busy || m_Pinned == null || m_Designs.Count == 0 || !FacesReady) return;
+            var pinned = m_Pinned;
+            Build(pinned, m_Replacing != Entity.Null ? "Saved." : "Built.", afterwards: () =>
             {
+                // Closed meanwhile, or something else is open.
+                if (m_Pinned != pinned) return;
                 m_Pinned = null;
                 Deactivate();
                 m_UI.SetEditorOpen(false);
             });
         }
 
+        /// <summary>
+        /// Builds the signs at <paramref name="snap"/>, instead of the structure being edited (as it is when this is called:
+        /// closing the editor right after Save must not leave both standing). One build at a time.
+        /// </summary>
         private void Build(RoadProbe.Snap snap, string doneStatus, System.Action afterwards = null)
         {
-            if (m_Designs.Count == 0) return;
+            if (m_Designs.Count > 0) Build(snap, m_Designs.ToList(), m_Options.Clone(), m_Replacing, doneStatus, afterwards);
+        }
+
+        private void Build(RoadProbe.Snap snap, List<JObject> designs, LayoutOptions options, Entity replacing, string doneStatus, System.Action afterwards)
+        {
             m_Busy = true;
             m_UI.SetStatus("Building...");
-            var replacing = m_Replacing;
-            var options = m_Options.Clone();
-            var designs = m_Designs.ToList();
-            SignBuilderRuntime.Run(AssemblyBuilder.Build(designs,
+            PickPosts(options, designs);
+            void Failed(string error)
+            {
+                m_Busy = false;
+                m_UI.SetStatus(error);
+            }
+            SignBuilderRuntime.Run(Coroutines.Guarded(AssemblyBuilder.Build(designs,
                 (sizes, shapes) => AssemblyBuilder.Layout(snap, sizes, options, shapes),
                 (record, placement) =>
                 {
                     m_Busy = false;
+                    // The editor may have been closed, or opened for another sign, while this one was built.
+                    var open = m_Replacing == replacing;
                     if (replacing != Entity.Null)
                     {
                         AssemblyCleanup.AfterReplace(RecordOf(replacing));
                         new RuntimePrefabs().Delete(replacing);
-                        m_Replacing = Entity.Null;
+                        if (open) m_Replacing = Entity.Null;
                     }
 #if TESTS
                     LastPlaced = record;
 #endif
-                    m_UI.SetStatus(doneStatus);
-                    afterwards?.Invoke();
+                    m_UI.SetStatus(m_UI.EditorOpen && open ? doneStatus : "");
+                    if (open) afterwards?.Invoke();
                 },
-                error =>
+                Failed, PlacementContext.From(snap, options)), e =>
                 {
-                    m_Busy = false;
-                    m_UI.SetStatus(error);
-                },
-                PlacementContext.From(snap, options)));
+                    Mod.log.Error(e, "Building a sign failed");
+                    Failed("Building the sign failed: " + e.Message);
+                }));
         }
 
         // ------------------------------------------------------------------ placed structures
@@ -776,6 +971,42 @@ namespace SignBuilder.Tools
 
         private static LayoutOptions OptionsOf(AssemblyRecord record) =>
             record.Context.Options.Clone();
+
+        /// <summary>
+        /// Where a placed structure stands: the road (or free) position it was built at, moved and turned as its object has
+        /// been since by other mods. Structures from before 1.1 did not store where they were put: it is worked out from
+        /// their signs, which takes a moment, and small differences count as none (the ground may have changed since).
+        /// </summary>
+        private IEnumerator PlacedSnap(AssemblyRecord record, Entity entity, System.Action<RoadProbe.Snap> onDone)
+        {
+            var context = record.Context;
+            if (context.Origin != null && context.Rotation != null)
+            {
+                var o = context.Origin;
+                var r = context.Rotation;
+                onDone(Moved(new float3(o[0], o[1], o[2]), new quaternion(r[0], r[1], r[2], r[3]), 0.02f, 0.2f));
+                yield break;
+            }
+            List<Rendering.BakedFace> faces = null;
+            yield return AssemblyBuilder.BakeAll(record.Designs, f => faces = f);
+            if (faces == null || !EntityManager.Exists(entity))
+            {
+                onDone(context.ToSnap());
+                yield break;
+            }
+            var then = AssemblyBuilder.Layout(context.ToSnap(), AssemblyBuilder.Sizes(faces, context.Options), context.Options, AssemblyBuilder.Shapes(faces));
+            UnityEngine.Object.Destroy(then.Support);
+            onDone(Moved(then.Origin, then.Rotation, 0.5f, 2f));
+
+            RoadProbe.Snap Moved(float3 origin, quaternion rotation, float slack, float slackDegrees)
+            {
+                var now = EntityManager.GetComponentData<Game.Objects.Transform>(entity);
+                return context.MovedSnap(origin, rotation, now.m_Position, now.m_Rotation, slack, slackDegrees);
+            }
+        }
+
+        /// <summary>The placement angle after another mod turned the structure.</summary>
+        private static void Turn(LayoutOptions options, RoadProbe.Snap snap) => options.Angle = ((options.Angle + snap.Turned) % 360f + 360f) % 360f;
 
         /// <summary>
         /// Edit a placed structure: a gantry reopens in the arrangement panel pinned where it stands (Save
@@ -799,10 +1030,18 @@ namespace SignBuilder.Tools
             m_Options.EnsureSigns(m_Designs.Count);
             m_Replacing = entity;
             SetHidden(entity, true);
-            m_Pinned = record.Context.ToSnap();
-            if (m_Options.Free) m_FreePoint = m_Pinned.Point - new float3(0, m_Options.Elevation, 0);
             m_UI.OpenForEdit(record, "gantry");
             Activate(Mode.Arrange);
+            m_Pinned = null;
+            m_LastPlacement = null;
+            SignBuilderRuntime.Run(PlacedSnap(record, entity, snap =>
+            {
+                if (m_Replacing != entity || m_Mode != Mode.Arrange) return;
+                m_Pinned = snap;
+                if (!m_Options.Free) return;
+                Turn(m_Options, snap);
+                m_FreePoint = snap.Point - new float3(0, m_Options.Elevation, 0);
+            }));
             return true;
         }
 
@@ -814,21 +1053,21 @@ namespace SignBuilder.Tools
             if (record == null) return false;
             var options = OptionsOf(record);
             options.Lights = lights;
-            SetSigns(new[] { design });
-            m_Options = options;
-            SignBuilderRuntime.Run(WaitThenBuild(record.Context.ToSnap(), closeEditor: true));
-            return true;
-        }
-
-        private IEnumerator WaitThenBuild(RoadProbe.Snap snap, bool closeEditor = false)
-        {
-            var end = UnityEngine.Time.realtimeSinceStartup + 15f;
-            while (!FacesReady && UnityEngine.Time.realtimeSinceStartup < end) yield return null;
-            Build(snap, "Saved.", afterwards: () =>
+            // Busy from here on: a second click on Save, or closing the editor, must not start or stop anything.
+            m_Busy = true;
+            m_UI.SetStatus("Building...");
+            var entity = m_Replacing;
+            SignBuilderRuntime.Run(Coroutines.Guarded(PlacedSnap(record, entity, snap =>
             {
-                m_Replacing = Entity.Null;
-                if (closeEditor) m_UI.SetEditorOpen(false);
-            });
+                Turn(options, snap);
+                Build(snap, new List<JObject> { design }, options, entity, "Saved.", afterwards: () => m_UI.SetEditorOpen(false));
+            }), e =>
+            {
+                m_Busy = false;
+                Mod.log.Error(e, "Saving a sign failed");
+                m_UI.SetStatus("Saving the sign failed: " + e.Message);
+            }));
+            return true;
         }
 
         /// <summary>

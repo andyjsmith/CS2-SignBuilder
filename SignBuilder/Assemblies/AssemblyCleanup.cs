@@ -68,7 +68,7 @@ namespace SignBuilder.Assemblies
                 }
             }
             var unused = records.Where(r => !used.Contains(r.PrefabName)).ToList();
-            foreach (var record in unused) AssemblyLibrary.Remove(record);
+            if (unused.Count > 0) AssemblyLibrary.Remove(unused);
             return unused.Count;
         }
 
@@ -79,6 +79,11 @@ namespace SignBuilder.Assemblies
         /// </summary>
         public static void SweepOrphans()
         {
+            if (AssemblyLibrary.Damaged)
+            {
+                Mod.log.Info("Cleanup: skipped, the library was damaged and may not list every structure");
+                return;
+            }
             var watch = System.Diagnostics.Stopwatch.StartNew();
             var keep = new HashSet<Colossal.Hash128>();
             void KeepSurface(string id)

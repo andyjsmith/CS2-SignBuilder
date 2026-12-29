@@ -146,6 +146,7 @@
     },
     "US": {
       "label": "US route",
+      "backing": "#000000",
       "shape": "img",
       "img": "shields/us_route.svg",
       "wideImg": "shields/us_route_wide.svg",
@@ -161,6 +162,7 @@
     },
     "STATE": {
       "label": "State route",
+      "backing": "#000000",
       "shape": "img",
       "img": "shields/local_route.svg",
       "wideImg": "shields/local_route_wide.svg",

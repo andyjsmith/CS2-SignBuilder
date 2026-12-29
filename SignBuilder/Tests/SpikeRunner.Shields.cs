@@ -81,9 +81,8 @@ namespace SignBuilder.Tests
             yield return Ask(ui, $"var r = document.querySelector(\"[data-part-path='{path}']\"); return {{ row: !!r, rowClass: r ? r.className : '', route: document.body.textContent.indexOf('Number') >= 0 }};", key + ".selected");
         }
 
-        // Clicks the Route button (opens the shield picker), or the picker cell titled <title>.
-        private static void ClickRoute(string label) => Run("var b = Array.prototype.slice.call(document.querySelectorAll('div')).filter(function (d) { return d.textContent === '" + label +
-            "' && d.children.length === 0; })[0]; if (b) b.parentElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));");
+        // Opens the shield picker ("All…" beside the usual plates), or clicks the picker cell titled <title>.
+        private static void ClickRoute() => Run("var b = document.querySelector('[data-sb-all-shields]'); if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true }));");
         private static void ClickTitle(string title) => Run($"var c = document.querySelector('[title=\"{title}\"]'); if (c) c.dispatchEvent(new MouseEvent('click', {{ bubbles: true }}));");
         private const string PickerDialog = "var t0 = Array.prototype.slice.call(document.querySelectorAll('div')).filter(function (e) { return e.textContent === 'Choose a route shield' && e.children.length === 0; })[0]; " +
             "var d = t0 && t0.parentElement && t0.parentElement.parentElement; ";
@@ -102,7 +101,7 @@ namespace SignBuilder.Tests
             yield return SelectPart(ui, "1.0", "shields.designer.selectState");
             SpikeReport.Screenshot("shields_designer_state.png");
             yield return Ask(ui, "var t = document.body.textContent; return { routeButton: t.indexOf('California') >= 0, picker: t.indexOf('Choose a route shield') >= 0 };", "shields.designer.state");
-            ClickRoute("California");
+            ClickRoute();
             yield return new WaitForSecondsRealtime(1.5f);
             SpikeReport.Screenshot("shields_picker_states.png");
             yield return Ask(ui, PickerState, "shields.picker.states");
@@ -113,7 +112,7 @@ namespace SignBuilder.Tests
                 "button: document.body.textContent.indexOf('Texas') >= 0 };", "shields.picker.pickedTexas");
             // The Interstate plate: the picker opens at Routes; search finds a state.
             yield return SelectPart(ui, "1.1", "shields.designer.selectInterstate");
-            ClickRoute("Interstate");
+            ClickRoute();
             yield return new WaitForSecondsRealtime(1.5f);
             SpikeReport.Screenshot("shields_picker_routes.png");
             yield return Ask(ui, PickerState, "shields.picker.routes");
@@ -135,7 +134,7 @@ namespace SignBuilder.Tests
             ui.OpenForEdit(new AssemblyRecord { Designs = new List<JObject> { ca } }, "new");
             yield return new WaitForSecondsRealtime(3f);
             yield return SelectPart(ui, "1.0", "shields.designer.selectProvince");
-            ClickRoute("British Columbia");
+            ClickRoute();
             yield return new WaitForSecondsRealtime(1.5f);
             SpikeReport.Screenshot("shields_picker_provinces.png");
             yield return Ask(ui, PickerState, "shields.picker.provinces");

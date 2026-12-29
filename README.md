@@ -5,39 +5,47 @@ gantries. Signs come in themes (one per country or style): United States (MUTCD 
 Interstate, US and every state's route shields, exit tabs and EXIT ONLY panels), Canada, Germany, United Kingdom,
 Nordic (Norway and Sweden), France, Netherlands, Italy, Switzerland, Poland, Russia, Japan, China and
 Australia.
-Players can add their own themes and templates as files, or publish them as mods.
+Players can make their own themes in the game, or add themes and templates as files, and publish them as mods.
 
 ## Using it
 
 1. Click **SB** in the top-left toolbar to open the designer.
-2. Pick a theme and start from one of its templates (or a blank sign). Click any part of the preview to
-   select it (its text box takes the caret) and edit it on the right. Signs are built from a few basic
-   parts: Text, Shield, Arrow (including curved turn and split lane arrows), Divider, Row, Column, **Chip**
+2. Pick a theme at the top and start from one of its **Templates** on the left (or **New blank sign**). The
+   sign stands over a road in the middle, by day or by night, with its size in meters below it. Click any
+   part of it, or its row in the list on the right, to select it: its settings are below the list (click
+   **Whole sign** for the sign's own type, colors, width and alignment), and a small toolbar above the sign
+   moves, duplicates or deletes it. **Add part** on the left has everything a sign is built from, by picture:
+   Text, Shield, Arrow (including curved turn and split lane arrows), Symbol, Divider, Row, Column, **Chip**
    (a small colored box such as a TOLL or speed plate), **Panel** (a band across the sign's full width, at
-   the top, between parts or at the bottom, like an EXIT ONLY panel) and **Tab** (on top of the sign, like
-   an exit number plaque). Drag parts in the list to reorder them or drop them into a Row, Column, Chip,
-   Panel or Tab. **Diagram** draws the road itself for diagrammatic signs (exit left or right with lane
+   the top, between parts or at the bottom, like an EXIT ONLY panel) and **Exit tab** (on top of the sign, for
+   an exit number), and the theme's ready-made pieces. A part goes inside the selected Row, Column, Chip,
+   Panel or tab, or after the selected part. Drag parts in the list to reorder them or drop them into one
+   another. **Diagram** draws the road itself for diagrammatic signs (exit left or right with lane
    lines, fork, roundabout with chosen exits); **LED text** is a dot-matrix LED display (prices, messages), and
-   **Sign type: Message board** makes the whole sign a black LED board; LED lettering glows like the game's neon signs. A row can be spread out across the sign (lane arrows under their lanes); text, arrows and
-   dividers can take any color; text has a letter spacing setting; any part can have margins. Set the
-   colors (or custom colors), width (fit, a number of lanes, or at least a size) and alignment.
-   **Save current as template** keeps the sign as a JSON file in
+   **Sign type: LED board** makes the whole sign a black LED board; LED lettering glows like the game's neon signs.
+   **Sign type: Markers** puts each shield, word and arrow on a plate of its own, stacked on a slim round post.
+   A row can be spread out across the sign (lane arrows under their lanes); text, arrows and dividers can take
+   any color; text has a letter spacing setting; any part can have margins (under **Margins and position**).
+   **Save as mine** keeps the sign as a template of your own, a JSON file in
    `ModsData/SignBuilder/Templates`.
 3. **Place as:** **Roadside** puts the sign on posts, snapped beside a road or freely placed (right-drag
    rotates); **Prop** places just the sign, no supports, on any surface or hung on the side of an elevated
    road. While placing, Alt + mouse wheel sets the distance from the road and Ctrl + mouse wheel (or
    Page Up / Page Down) the height; **Lights** adds a light fixture below the sign, lit at night.
-4. **Gantry** asks for a road, pins the structure there with a live preview and opens the
-   arrangement panel: a to-scale view of the lanes as drivers see them. Add signs (any theme), drag them
-   sideways (they snap to lane centers, remembered from the nearer edge: "rightmost lane", "2nd lane from
-   left"), choose the structure (double truss, single truss, curved or straight tube), Full span, Half span
+4. **Gantry** asks for a road, pins the structure there with a live preview and opens the gantry editor
+   along the bottom of the screen: a to-scale view of the structure over its lanes, as drivers see it. Drag
+   signs sideways (they snap to lane centers, remembered from the nearer edge: "rightmost lane", "2nd lane
+   from left"), and click a **+** on the beam to add one there (any theme). Pick the structure (double truss,
+   single truss, curved or straight tube) and its reach on the left: Full span, Half span
    (from beside the road to its center line, the second post in the median; on a one-way road, to its far
-   edge) or Cantilever (post on the right or left), Swap directions, height, posts' distance from the road, sign size and
-   lights, and signs on the back for the other direction. A span crosses only the road it was placed on:
-   click other roads in the world to add them to (or remove them from) the span. **Build** makes it.
+   edge) or Cantilever (post on the right or left). Drag the handles beside the drawing, or type, to set the
+   height and the posts' distance from the road. The selected sign's size, position, copy and edit buttons are
+   on the right; at the top are the signs on the back for the other direction, Auto arrange, Swap directions,
+   Move gantry, lights and the size of all signs. A span crosses only the road it was placed on:
+   click other roads in the world to add them to (or remove them from) the span. **Build gantry** makes it.
    Esc or the close button asks before discarding anything.
 5. Click a placed sign with the normal selection tool: its panel has **Edit** (gantries reopen in the
-   arrangement panel in place, standalone signs in the designer, with their lights setting; **Save** rebuilds
+   gantry editor in place, standalone signs in the designer, with their lights setting; **Save** rebuilds
    them where they stand),
    **Move** and **Duplicate**.
 
@@ -89,6 +97,9 @@ the test harness armed, waits for it to quit, and leaves results and screenshots
 | Mode | What it does |
 | --- | --- |
 | `e2e` | Places every structure type, runs the arrangement, edit, template and theme checks, saves `SignBuilder_E2E` |
+| `theme-e2e` | Makes, saves, uses and deletes themes in the theme builder |
+| `features-e2e` | Undo and redo, and route markers |
+| `bugs-e2e` | Editing moved signs, saving twice, signs that cannot be drawn, LED characters |
 | `reload` | Boots into the E2E save and checks the placed structures came back |
 | `reload-e2e` | Both, in one run |
 | `uitest` | Opens the editor and idles for a DevTools script |
@@ -98,6 +109,9 @@ If the requested save id is stale the harness loads the test save (`ModTest`) by
 9 minutes in game, and the script kills the game at 10 minutes, so a run is never left open.
 
 ## Themes
+
+**New theme** under the designer's Theme list opens the theme builder: start blank or from a copy of any theme, and
+set its colors, fonts, sizes, route plates, symbols, presets and templates without editing files.
 
 Making a theme, step by step (with a ready-to-copy theme pack to publish on Paradox Mods):
 [ThemeTemplate/README.md](ThemeTemplate/README.md). How the mod works inside: [DEVELOPING.md](DEVELOPING.md).

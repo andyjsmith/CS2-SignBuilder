@@ -1,13 +1,14 @@
 import { useRef, useState } from "react";
 import { Design, DropPosition, describe, getItem, moveTo, outline } from "./designModel";
-import { DuplicateIcon, TrashIcon } from "./Icons";
+import { DuplicateIcon, PartIcon, SignIcon, ThemeShieldIcon, TrashIcon } from "./Icons";
+import { Theme } from "./themeModel";
 import styles from "./SignEditor.module.scss";
 
 // <path>/<position>: where the part goes; <shown>: the row the drop line is drawn on.
 type Drop = { path: string; position: DropPosition; shown: string } | null;
 
 /**
- * The sign's parts as an indented list. Click selects; drag a part (press and move) to reorder it, or drop it
+ * The sign and its parts as an indented list, as they read on the sign. Click selects; drag a part (press and move) to reorder it, or drop it
  * onto a Row or Column to put it inside. Below the last part of a row or column, the pointer's indent picks the
  * level: further left drops it after the row or column instead of inside it.
  */
@@ -23,6 +24,7 @@ export const PartsList = (props: {
   onSelect: (path: string | null) => void;
   onChange: (design: Design, selected: string) => void;
   labels?: Record<string, string>;
+  theme?: Theme;
   onDelete: (path: string) => void;
   onDuplicate: (path: string) => void;
 }) => {
@@ -31,7 +33,7 @@ export const PartsList = (props: {
   const [drop, setDrop] = useState<Drop>(null);
 
   const rowOf = (path: string) => listRef.current?.querySelector(`[data-part-path="${path}"]`) as HTMLElement | null;
-  const gripLeft = (path: string) => (rowOf(path)?.querySelector("svg") as Element | null)?.getBoundingClientRect().left ?? 0;
+  const gripLeft = (path: string) => (rowOf(path)?.querySelector("[data-part-icon]") as Element | null)?.getBoundingClientRect().left ?? 0;
   const parentOf = (path: string) => path.split(".").slice(0, -1).join(".");
   const isLast = (path: string) => {
     const parent = parentOf(path);
@@ -106,29 +108,34 @@ export const PartsList = (props: {
 
   return (
     <div ref={listRef}>
+      <div className={props.selected == null ? styles.partRowOn : styles.partRow} onClick={() => props.onSelect(null)}>
+        <div className={styles.partIcon}><SignIcon /></div>
+        <div className={styles.partNameSign}>Whole sign</div>
+      </div>
       {outline(props.design).map(({ path, item, depth }) => {
         const marker = drop && drop.shown === path ? drop.position : null;
         // Dropping after a row or column (rather than inside it): the line starts at that level's indent.
         const level = drop && marker === "after" ? drop.path.split(".").length - 1 : depth;
-        const cls = path === props.selected ? styles.listItemOn : styles.listItem;
+        const cls = path === props.selected ? styles.partRowOn : styles.partRow;
         return (
           <div key={path} data-part-path={path}
             className={`${cls} ${marker === "inside" ? styles.dropInside : ""} ${dragging === path ? styles.dragging : ""}`}
             style={{
-              paddingLeft: 8 + depth * 14 + "rem",
+              paddingLeft: 26 + depth * 18 + "rem",
               borderTop: marker === "before" ? "2rem solid #ffd400" : undefined,
               borderBottom: marker === "after" ? `2rem solid ${level < depth ? "#ff9f1a" : "#ffd400"}` : undefined,
             }}
             onMouseDown={(e) => startDrag(e, path)}>
-            <svg className={styles.grip} width="8rem" height="12rem" viewBox="0 0 8 12">
-              {[0, 1, 2].map((r) => [0, 1].map((c) => <rect key={`${r}${c}`} x={c * 5} y={r * 5} width="3" height="2" fill="rgba(255,255,255,0.5)" />))}
-            </svg>
-            <div className={styles.rowLabel}>
+            <div data-part-icon className={styles.partIcon}>
+              {item.type === "shield" && props.theme?.def.shields?.[item.network]?.img
+                ? <ThemeShieldIcon theme={props.theme} network={item.network} size={18} /> : <PartIcon type={item.type} size={0.7} />}
+            </div>
+            <div className={styles.partName}>
               {describe(item, props.labels)}
               {item.items && item.items.length === 0 && <span className={styles.hintInline}> drop parts here</span>}
             </div>
-            <RowButton className={styles.rowCopy} title="Duplicate this part" onClick={() => props.onDuplicate(path)}><DuplicateIcon /></RowButton>
-            <RowButton className={styles.rowDelete} title="Delete this part" onClick={() => props.onDelete(path)}><TrashIcon /></RowButton>
+            <RowButton className={styles.partButton} title="Duplicate this part" onClick={() => props.onDuplicate(path)}><DuplicateIcon /></RowButton>
+            <RowButton className={styles.partButtonDelete} title="Delete this part" onClick={() => props.onDelete(path)}><TrashIcon /></RowButton>
           </div>
         );
       })}

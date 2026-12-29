@@ -150,6 +150,9 @@ namespace SignBuilder.Tests
             yield return Test("e2e.standalone", TestStandalone(tool));
             yield return Test("e2e.features", TestFeatures(tool));
             yield return Test("e2e.layout", TestLayoutOptions(tool));
+            var free = HighwaySpots(world.EntityManager, (float3)(CameraController()?.pivot ?? Camera.main.transform.position), 9);
+            yield return Test("e2e.markers", MarkersPlaced(ui, tool, free.Take(4).ToList()));
+            yield return Test("e2e.moved", MovedSigns(tool, free.Skip(4).ToList()));
             yield return Test("e2e.perf", TestPerformance(ui, tool));
             yield return Test("e2e.templates", TestTemplates(ui));
             yield return Test("e2e.themes", TestThemes(ui, tool));

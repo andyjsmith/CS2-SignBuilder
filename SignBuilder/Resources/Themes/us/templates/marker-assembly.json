@@ -1,0 +1,87 @@
+{
+  "formatVersion": 2,
+  "theme": "us",
+  "id": "marker-assembly",
+  "name": "Route markers: directions",
+  "board": "markers",
+  "scheme": "white",
+  "align": "center",
+  "support": "ground",
+  "items": [
+    {
+      "type": "row",
+      "align": "start",
+      "items": [
+        {
+          "type": "column",
+          "align": "center",
+          "items": [
+            {
+              "type": "text",
+              "text": "WEST",
+              "height": 8,
+              "font": "RG2014D"
+            },
+            {
+              "type": "shield",
+              "network": "US",
+              "number": "36",
+              "height": 30
+            },
+            {
+              "type": "arrow",
+              "direction": "left",
+              "height": 12
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "align": "center",
+          "items": [
+            {
+              "type": "text",
+              "text": "EAST",
+              "height": 8,
+              "font": "RG2014D"
+            },
+            {
+              "type": "shield",
+              "network": "US",
+              "number": "36",
+              "height": 30
+            },
+            {
+              "type": "arrow",
+              "direction": "up-right",
+              "height": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "column",
+      "align": "center",
+      "items": [
+        {
+          "type": "text",
+          "text": "BUSINESS",
+          "height": 5.5,
+          "font": "RG2014C"
+        },
+        {
+          "type": "shield",
+          "network": "US",
+          "number": "36",
+          "height": 30
+        },
+        {
+          "type": "arrow",
+          "direction": "right",
+          "height": 12
+        }
+      ]
+    }
+  ]
+}

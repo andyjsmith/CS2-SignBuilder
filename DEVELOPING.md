@@ -39,7 +39,7 @@ road probe ──► layout (where signs go) ──► support mesh + sign panel
 | `SignBuilder/Tests/`                     | The in-game test harness (`SpikeRunner*`), the placement tool's test hooks and the test pages. Compiled only in test builds                                                                                                                                                                 |
 | `SignBuilder/Tools/`                     | `RoadProbe` (lanes and carriageways at a road position) and `SignPlacementToolSystem`, the placement tool: picking roads, the live preview, arranging signs on a gantry, building, editing placed structures                                                                                |
 | `SignBuilder/Systems/`                   | `SignBuilderUISystem` (bindings between C# and the React UI) and `SignInfoSection` (the selected-object panel section)                                                                                                                                                                      |
-| `SignBuilder/Core/`                      | Shared services (`SignBuilderRuntime`: asset database, baker, coroutines), theme loading (`Themes`), localized names                                                                                                                                                                        |
+| `SignBuilder/Core/`                      | Shared services (`SignBuilderRuntime`: asset database, baker, coroutines), theme loading (`Themes`), making and saving player themes (`ThemeFiles`, `FontMetrics`), localized names                                                                                                                                                                        |
 | `SignBuilder/UI/`                        | The React UI module (TypeScript, built with the game's modding toolchain)                                                                                                                                                                                                                   |
 | `scripts/run-spike.sh`                   | Launches the game through Steam into a test run and waits for it to finish                                                                                                                                                                                                                  |
 | `ThemeTemplate/`                         | A starter theme pack to copy                                                                                                                                                                                                                                                                |
@@ -66,7 +66,8 @@ A design is the JSON that `renderer.js` draws:
 - **`formatVersion`** (currently 1) is stamped on every stored design and on theme.json. `Core/Formats.cs`
   skips files from a newer format; a future format change bumps it there and upgrades older files on read.
 - **Sign-level fields:**
-  - `board: "led"` makes the sign a message board.
+  - `board: "led"` makes the sign a message board; `board: "markers"` makes it route markers (no panel: each part is a
+    plate of its own, and roadside ones stand on a slim round post).
   - `minLanes` / `laneKind` set a minimum width in lanes.
   - `minWidth` sets a minimum width.
 - **Per-part fields** are `margin` and `place`.
@@ -149,7 +150,8 @@ LED lettering is the renderer's own 5×7 dot-matrix font (`LED_GLYPHS`), drawn a
    with a spot `LightEffect` that is on when it gets dark (`SignLightSystem`). The object is then spawned at the placement transform.
 
 The meshes, materials and textures are saved as assets in Sign Builder's own asset database
-(`ModsData/SignBuilder/Cache`). The structure's recipe goes into the library (`ModsData/SignBuilder/assemblies.json`).
+(`ModsData/SignBuilder/Cache`). The structure's recipe goes into the library (`ModsData/SignBuilder/assemblies.json`; `assemblies.json.bak` is the
+one before, read when that file is damaged).
 
 ## Persistence and sharing
 
@@ -177,9 +179,15 @@ The meshes, materials and textures are saved as assets in Sign Builder's own ass
 - **Bindings** in `bindings.ts` mirror `SignBuilderUISystem`. Values are JSON strings (tool mode, arrangement
   state, templates, themes). Triggers are actions (`startGantry`, `arrange`, `savePosts` and so on).
 - **`SignEditor.tsx`** is the root. It shows one of:
-  - the designer (`Designer.tsx`: templates, preview, sign options, parts list, part properties);
-  - the gantry arrangement panel (`Arrange.tsx`);
-  - the placement bar (`PlacementBar.tsx`).
+  - the designer (`Designer.tsx`: the window and the settings; `TemplateLibrary.tsx` and `AddParts.tsx` on its left, `Stage.tsx` the sign over a road, `PartsList.tsx`);
+  - the gantry editor (`Arrange.tsx`, docked at the bottom);
+  - the placement bar (`PlacementBar.tsx`);
+  - the theme builder (`ThemeBuilder.tsx`, pages in `ThemeSections.tsx`, `ThemePlates.tsx` and `ThemeSigns.tsx`).
+- **The theme builder** edits a draft, `themeDraft.ts`: theme.json as written, plus the templates. C# hands it over
+  (`themeDraft`), lists the folder's artwork and fonts every 1.5 s (`themeFiles`) and reports each action
+  (`themeResult`). It draws through the renderer as the theme `__draft`, so the saved theme stays as it is until
+  **Save**. Keys it does not know are kept. Only themes in `ModsData/SignBuilder/Themes` can be edited, and their
+  artwork URLs carry `?v=<file version>` so a changed file is drawn again.
 - **`SignPreview.tsx`** draws designs with the renderer. Clicks map back to part paths through `data-sb-path`
   attributes. Template thumbnails are drawn two per frame.
 - **Dialogs** (`Dialog.tsx`) are positioned with CSS, so they're in place from the first frame. Each gets its own
@@ -226,6 +234,10 @@ waits up to 5 minutes for it to start, and kills it after 10 minutes at most.
 | `e2e`        | Everything: every structure type, gantry arranging and editing, roadside editing, free and prop placement, the selected-object panel, performance (worst frame after selecting objects, opening the designer, selecting parts), templates, all themes, and a save. About 8 minutes |
 | `ui-e2e`     | The designer: opening it and switching between parts, with the worst frame time of each; its layout; half-span gantries on two-way, one-way and divided roads (posts against the road center and edges, removed again). About 3 minutes                                                                                                                                                                      |
 | `led-e2e` | An LED board and a lit roadside LED sign: their light states by day and at night, with screenshots. About 3 minutes |
+| `theme-e2e` | The theme builder: a blank theme with its own font, artwork, color and template, saved, reopened and used on gantries; changed artwork; a copy of the US theme; deleting both. About 3 minutes |
+| `editors-e2e` | The designer and the gantry editor used with the mouse: toolbar, adding parts, dragging signs, height and posts, + on the beam, a sign's own size kept through a build; screenshots of each state; and the other modes' tests of these two windows. About 8 minutes |
+| `features-e2e` | Undo and redo in the designer and on a gantry (buttons, Ctrl+Z, Ctrl+Y), and route marker signs designed and placed. About 3 minutes |
+| `bugs-e2e` | Editing signs moved the way Move It does, saving twice, closing while saving, signs that cannot be drawn, a renderer that did not start, LED characters. `scripts/run-bugs.sh` goes on to load a city with a damaged library, without library and theme, and with the theme back (four game starts; it damages `assemblies.json`, so back it up) |
 | `lights-perf` | The cost of switching sign lights (the old whole-city pass against the tracked signs), then LED signs with and without fixtures by day and at night. About 4 minutes |
 | `render-perf` | LOD setup against a vanilla prop, frame times with signs shown and hidden, and with the designer and gantry editor open and closed. About 4 minutes |
 | `leak-e2e` | Whether anything of Sign Builder keeps running once its panel is closed: renderer and baker counters, frame times and memory per phase. About 3 minutes |

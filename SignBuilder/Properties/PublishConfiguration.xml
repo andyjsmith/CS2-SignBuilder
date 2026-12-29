@@ -55,15 +55,51 @@ included on GitHub)
 	<Screenshot Value="Properties/Screenshot5.png" />
 	<Screenshot Value="Properties/Screenshot6.png" />
 	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/sign-builder.1947897/" />
-	<ModVersion Value="1.0.2" />
-	<GameVersion Value="1.6.*" />
+	<ModVersion Value="1.1.0" />
+	<GameVersion Value="1.7.*" />
 	<ChangeLog>
-Performance:
-- Fix large FPS drop in big cities once a sign with lights or LED lettering was placed. Switching sign lights at dusk no longer checks every object in the city.
+New:
+- Redesigned sign designer: the sign stands over a road by day or night with its size in meters, parts are added by picture, and a toolbar above the sign moves, duplicates and deletes the selected part.
+- Redesigned gantry editor, docked at the bottom so the road stays in view: pick the structure by picture, click a + on the beam to add a sign there, and drag the height and the posts.
+- Each sign on a gantry can have its own size.
+- Undo and redo in the designer and the gantry editor: the buttons at the top, or Ctrl+Z and Ctrl+Y.
+- Route markers: a new sign type with each shield, word and arrow on a plate of its own, stacked on a slim round post. With templates for the US, Canada and Australia.
+- Arrow styles: pick Standard, Lane, or Overhead for each arrow. Lane has lane-use arrows (curve, slight turn, split, square turn, fork, and lane added in the Nordic theme); Overhead has the wide arrows over lanes.
+- Arrows drawn from the official sign manuals for the US, Canada, UK, China, and Sweden (Nordic theme). The US adds the MUTCD's bent and hooked arrows, a long arrow and a wide arrow.
+- Use another country's arrows on any sign: pick "Arrows from" on an arrow, or choose an arrow in the symbol picker.
+- Symbols: a new Symbol part, shown plain or in a box with its own background and border. Choose symbols in a picker by category, with search.
+- About 330 symbols: 108 MUTCD recreation and FHWA service, fuel, transportation and route symbols (US), about 80 UK traffic, hazard, tourist and diversion route symbols, and symbol sets for Germany (63), France (35), Switzerland (29), the Netherlands (8) and Japan (2).
+- Route shields for every US state, DC and the US territories (US theme), and every Canadian province and territory (Canada theme). Route opens a shield picker for these themes and Australia, by category, with search.
+- New Trans-Canada Highway and Ontario King's Highway shields, and British Columbia, Newfoundland and Quebec Trans-Canada shields.
+- US Interstate Business Loop and Business Spur shields.
+- Australian route markers: State route, National route, National Highway, Metroad and Tourist Drive shields, C and R (ring road) markers, alternate and toll routes, and New South Wales route and detour markers.
+- US templates laid out from the MUTCD: advance guide, exit direction, downtown, street exit, lane split, arrow per lane, attraction, services, and "Lane ends (overhead)".
+- Poland theme, with 8 templates.
+- Panels can run down the left or right side of a sign (the black HOV diamond panel), and panels and chips take custom colors.
+- Road diagrams: choose whether an exit lane is shared with the through lanes or exit-only. Exit-only lanes are drawn beside the through lanes, with a solid line when no lane is shared.
+- Road diagrams: forks can take lanes to the left, lanes to the right, and a shared middle lane.
+- Half span gantries: the structure reaches from beside the road to its center line, with the second post in the median. "From road" moves only the outer post.
+- Theme makers: arrows and symbols come from symbol libraries that themes share, plates can be grouped for the shield picker, and plates can shift their number sideways or use other settings for one-digit numbers (see the theme guide).
 
 Changes:
-- LED lettering now stays lit day and night, like the game's neon signs. Sign lights still turn on at dusk.
-- Added optional keybinding for opening Sign Builder.
+- US Interstate, US route and State route shields are drawn from the MUTCD, with wider shields for three-digit numbers and larger State route numbers.
+- Road diagrams use rounded MUTCD arrowheads in the US, Canada, Germany, Switzerland and Australia themes. Arrowheads grow on roads with three lanes or more, and lane lines stop short of them.
+- "Split with lanes" (US) is laid out over three lanes, with larger lane arrows.
+- Exit-only, pull-through and lane templates use the overhead arrow.
+- Australian M, A and B markers use the official green and yellow.
+- More themes use their country's arrow shapes.
+- Signs made with 1.0 are drawn with their theme's current arrows.
+
+Fixes:
+- Dragging a sign on a gantry no longer moves the signs beside it, and it lands where it is dropped.
+- Editing a sign that was moved or turned with another mod (such as Move It) no longer puts it back where it was built.
+- Clicking Save or Build twice, or closing the editor right after Save, no longer leaves two signs in the same place.
+- A sign that cannot be drawn now says so, with a button to try again, and no longer stops every later sign from being drawn.
+- LED lettering shows accented and Cyrillic letters and more symbols, which were blank.
+- Loading a city whose signs use a custom theme you do not have tells you which theme is missing, and the signs get their look back once it is installed.
+- A damaged sign library file no longer loses every sign in it: what can be read is kept, and the rest comes from a backup.
+- Option buttons in the designer wrap when they do not fit, at any screen size.
+- The margin controls no longer sit under the parts panel's scrollbar.
 	</ChangeLog>
 	<ExternalLink Type="github" Url="https://github.com/andyjsmith/CS2-SignBuilder" />
 	<AccessLevel Value="Public" />

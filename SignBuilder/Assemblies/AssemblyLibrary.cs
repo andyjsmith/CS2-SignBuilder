@@ -47,7 +47,20 @@ namespace SignBuilder.Assemblies
             ["SupportSpec"] = SupportSpec == null ? null : JObject.FromObject(SupportSpec), ["SignCenters"] = SignCenters == null ? null : new JArray(SignCenters),
             // Sign size, back-side signs and lights come from the options.
             ["Context"] = Context == null ? null : JObject.FromObject(Context),
+            ["ThemeNames"] = NamesOfThemes() is { Count: > 0 } names ? JObject.FromObject(names) : null,
         };
+
+        private Dictionary<string, string> NamesOfThemes()
+        {
+            var names = new Dictionary<string, string>();
+            foreach (var id in ThemeIds)
+            {
+                var theme = Themes.Find(id);
+                if (theme != null && !theme.BuiltIn) names[id] = theme.Name;
+                else if (theme == null && ThemeNames != null && ThemeNames.TryGetValue(id, out var name)) names[id] = name;
+            }
+            return names;
+        }
 
         public static AssemblyRecord FromPortable(JObject json) => json.ToObject<AssemblyRecord>();
 
@@ -68,6 +81,16 @@ namespace SignBuilder.Assemblies
         public int IndexCount;
         public int VertexCount;
         public DateTime Created;
+        /// <summary>Themes its signs need that were not installed when it was last built here, so they were drawn in the default one.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public List<string> MissingThemes;
+        /// <summary>Names of its signs' themes by id (not the built-in ones), to tell a player who lacks one.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public Dictionary<string, string> ThemeNames;
+
+        /// <summary>The themes its signs use.</summary>
+        [JsonIgnore]
+        public IEnumerable<string> ThemeIds => Designs.Select(d => (string)d?["theme"] ?? Themes.DefaultId).Distinct();
     }
 
     /// <summary>All assemblies ever built, persisted as ModsData/SignBuilder/assemblies.json.</summary>
@@ -126,36 +149,128 @@ namespace SignBuilder.Assemblies
             Save();
         }
 
-        public static void Remove(AssemblyRecord record)
+        public static void Remove(AssemblyRecord record) => Remove(new[] { record });
+
+        public static void Remove(IReadOnlyCollection<AssemblyRecord> records)
         {
             Load();
-            if (!s_Records.Remove(record.Id)) return;
-            s_Retired[record.PrefabName] = record;
+            foreach (var record in records) if (s_Records.Remove(record.Id)) s_Retired[record.PrefabName] = record;
             Save();
         }
+
+        /// <summary>
+        /// The library file could not be read in full: some structures it listed may be missing here, so nothing that looks
+        /// unused may be deleted.
+        /// </summary>
+        public static bool Damaged
+        {
+            get
+            {
+                Load();
+                return s_Damaged;
+            }
+        }
+
+        private static bool s_Damaged;
+        // The file is there but could not be opened: it must not be written over.
+        private static bool s_Unread;
+        private static string BackupPath => FilePath + ".bak";
+        private static string TempPath => FilePath + ".tmp";
 
         private static void Load()
         {
             if (s_Records != null) return;
             s_Records = new Dictionary<string, AssemblyRecord>();
-            if (!File.Exists(FilePath)) return;
+            if (File.Exists(FilePath))
+            {
+                var state = Read(FilePath);
+                if (state == FileState.Good) return;
+                s_Damaged = true;
+                s_Unread = state == FileState.Locked;
+                if (state == FileState.Broken)
+                {
+                    try { File.Copy(FilePath, Path.Combine(SignBuilderRuntime.DataDir, "assemblies.damaged.json"), true); }
+                    catch (Exception e) { Mod.log.Warn($"Could not keep a copy of the damaged library: {e.Message}"); }
+                }
+            }
+            // Gone or incomplete (the game or PC stopped while it was being written): what the last save was about to
+            // replace it with, and the library before that.
+            else if (!File.Exists(TempPath) && !File.Exists(BackupPath)) return;
+            else s_Damaged = true;
+            var found = s_Records.Count;
+            foreach (var path in new[] { TempPath, BackupPath }) if (File.Exists(path)) Read(path);
+            Mod.log.Warn($"The Sign Builder library was damaged: read {found} structures from it and {s_Records.Count - found} more from its backup. Any others are rebuilt from the cities that use them.");
+            if (!s_Unread) TrySave();
+        }
+
+        private enum FileState { Good, Broken, Locked }
+
+        /// <summary>Adds the records in <paramref name="path"/> that are not in the library yet, as many as can be read.</summary>
+        private static FileState Read(string path)
+        {
+            string text = null;
+            for (var attempt = 0; text == null; attempt++)
+            {
+                try { text = File.ReadAllText(path); }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    // Another program (a backup, a virus scanner) has it open: usually only for a moment.
+                    if (attempt == 5)
+                    {
+                        Mod.log.Error(e, $"Could not open {Path.GetFileName(path)}");
+                        return FileState.Locked;
+                    }
+                    System.Threading.Thread.Sleep(100);
+                }
+            }
+            var broken = 0;
             try
             {
-                var list = JsonConvert.DeserializeObject<List<AssemblyRecord>>(File.ReadAllText(FilePath)) ?? new List<AssemblyRecord>();
-                foreach (var r in list) s_Records[r.Id] = r;
+                using var reader = new JsonTextReader(new StringReader(text));
+                if (!reader.Read() || reader.TokenType != JsonToken.StartArray) return FileState.Broken;
+                while (reader.Read() && reader.TokenType != JsonToken.EndArray)
+                {
+                    var json = JToken.ReadFrom(reader);
+                    try
+                    {
+                        var record = json.ToObject<AssemblyRecord>();
+                        if (record?.Id == null) broken++;
+                        else if (!s_Records.ContainsKey(record.Id)) s_Records[record.Id] = record;
+                    }
+                    catch (Exception e)
+                    {
+                        broken++;
+                        Mod.log.Warn($"Skipping a damaged structure in {Path.GetFileName(path)}: {e.Message}");
+                    }
+                }
+                if (reader.TokenType != JsonToken.EndArray) broken++;
             }
-            catch (Exception e)
+            catch (JsonException e)
             {
-                Mod.log.Error(e, "Could not read the Sign Builder assembly library");
+                broken++;
+                Mod.log.Warn($"{Path.GetFileName(path)} is damaged: {e.Message}");
             }
+            return broken == 0 ? FileState.Good : FileState.Broken;
+        }
+
+        private static void TrySave()
+        {
+            try { Save(); }
+            catch (Exception e) { Mod.log.Error(e, "Could not save the Sign Builder library"); }
         }
 
         private static void Save()
         {
-            var tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, JsonConvert.SerializeObject(s_Records.Values.OrderBy(r => r.Created).ToList(), Formatting.Indented));
-            if (File.Exists(FilePath)) File.Delete(FilePath);
-            File.Move(tmp, FilePath);
+            if (s_Unread)
+            {
+                // Its structures are read now that it can be opened; if it still cannot, it is left as it is.
+                if (Read(FilePath) == FileState.Locked) return;
+                s_Unread = false;
+            }
+            File.WriteAllText(TempPath, JsonConvert.SerializeObject(s_Records.Values.OrderBy(r => r.Created).ToList(), Formatting.Indented));
+            // In one step, so there is a whole file at any moment; the one before stays as the backup.
+            if (File.Exists(FilePath)) File.Replace(TempPath, FilePath, BackupPath, true);
+            else File.Move(TempPath, FilePath);
         }
     }
 }

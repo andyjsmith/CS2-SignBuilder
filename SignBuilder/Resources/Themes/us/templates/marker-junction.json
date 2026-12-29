@@ -1,0 +1,24 @@
+{
+  "formatVersion": 2,
+  "theme": "us",
+  "id": "marker-junction",
+  "name": "Route marker: junction",
+  "board": "markers",
+  "scheme": "white",
+  "align": "center",
+  "support": "ground",
+  "items": [
+    {
+      "type": "text",
+      "text": "JCT",
+      "height": 9,
+      "font": "RG2014D"
+    },
+    {
+      "type": "shield",
+      "network": "US",
+      "number": "63",
+      "height": 30
+    }
+  ]
+}

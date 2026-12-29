@@ -160,6 +160,31 @@ namespace SignBuilder.Tests
                 yield return RunShieldsE2E();
                 yield break;
             }
+            if (m_Mode == "theme-e2e")
+            {
+                yield return RunThemesE2E();
+                yield break;
+            }
+            if (m_Mode == "bugs-e2e" || m_Mode == "bugsave-e2e")
+            {
+                yield return RunBugsE2E();
+                yield break;
+            }
+            if (m_Mode == "editors-e2e")
+            {
+                yield return RunEditorsE2E();
+                yield break;
+            }
+            if (m_Mode == "features-e2e")
+            {
+                yield return RunFeaturesE2E();
+                yield break;
+            }
+            if (m_Mode == "bugsload")
+            {
+                yield return RunBugsLoad();
+                yield break;
+            }
             if (m_Mode == "fade")
             {
                 yield return RunFade();

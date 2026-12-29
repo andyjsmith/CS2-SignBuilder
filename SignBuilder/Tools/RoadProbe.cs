@@ -49,6 +49,10 @@ namespace SignBuilder.Tools
             public float3 Point;
             public float3 Tangent;        // flat, normalized
             public float3 Right;          // flat, normalized, right of Tangent
+            /// <summary>How a structure edited here was tilted after it was placed (with a mod such as Move It), beyond turning.</summary>
+            public quaternion Tilt = quaternion.identity;
+            /// <summary>How far a freely placed structure was turned after it was placed, degrees.</summary>
+            public float Turned;
             /// <summary>The clicked edge and every parallel road within reach (other carriageway, parallel roads).</summary>
             public readonly List<Carriageway> Carriageways = new();
             public readonly List<LaneInfo> Lanes = new();

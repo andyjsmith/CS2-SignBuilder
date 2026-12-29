@@ -165,7 +165,7 @@
   function renderText(item, ctx) {
     var h = item.height || DEFAULTS.textHeight;
     // On a message board, legends are LED lettering (unless the part picks a font).
-    if (ctx.led && !item.font) return ledText(item.text || "", h, item.color || ctx.fg);
+    if (ctx.led && !item.font) return ledText(item.text || "", h, item.color || ctx.fg, ctx.font);
     return textBox(item.text || "", h, item.font || ctx.font, item.color || ctx.fg, item.tracking);
   }
 
@@ -183,31 +183,121 @@
     "&": "0c12140815120d", "'": "0c040800000000", "(": "02040808080402", ")": "08040202020408", "+": "0004041f040400",
     "%": "18190204081303", "#": "0a0a1f0a1f0a0a", "\"": "0a0a0a00000000", "@": "0e11010d15150e",
     "=": "00001f001f0000", "<": "02040810080402", ">": "08040201020408", "*": "0004150e150400",
+    "Б": "1f10101e11111e", "Г": "1f101010101010", "Д": "060a0a0a0a1f11", "Ж": "15150e040e1515", "З": "1e01010e01011e",
+    "И": "11111315191111", "Л": "07090909090911", "П": "1f111111111111", "Ф": "040e1515150e04", "Ц": "12121212121f01",
+    "Ч": "1111110f010101", "Ш": "1515151515151f", "Щ": "15151515151f01", "Ъ": "1808080e09090e", "Ы": "11111119151519",
+    "Ь": "1010101e11111e", "Э": "1e01010701011e", "Ю": "1215151d151512", "Я": "0f11110f050911", "Є": "0e11101c10110e",
+    "Ґ": "011f1010101010", "Æ": "0f14141f141417", "Ø": "0e13151515190e", "Œ": "0f14141714140f", "Ł": "08080c0818080f",
+    "Đ": "1c12111d11121c", "Þ": "101e11111e1010", "ẞ": "0e111116111116", "°": "0c12120c000000", "_": "0000000000001f",
+    ";": "000c0c000c0408", "–": "0000001f000000", "·": "00000004000000", "•": "00000e0e0e0000", "…": "00000000000015",
+    "€": "07081e081e0807", "£": "0609081c08081f", "¥": "110a1f041f0404", "[": "0e08080808080e", "]": "0e02020202020e",
+    "\\": "00100804020100", "|": "04040404040404", "^": "040a1100000000", "~": "00000815020000", "←": "0004081f080400",
+    "→": "0004021f020400", "↑": "040e1504040400", "↓": "00040404150e04", "¡": "04000404040404", "¿": "0400040810110e",
+    "«": "00050a140a0500", "»": "00140a050a1400",
   };
+  // Letters that look the same as another one.
+  var LED_SAME = {
+    "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "У": "Y", "Х": "X", "І": "I", "Ј": "J", "Ѕ": "S",
+    "Ð": "Đ", "ß": "ẞ", "—": "–", "−": "–", "‑": "-", "’": "'", "‘": "'", "“": "\"", "”": "\"", "„": "\"", "º": "°", "\u00a0": " ",
+  };
+  // Accents, as rows of 5 bits: "up" ends one empty row above the letter ("ring" touches it), "down" hangs right below it.
+  // <on>: accented letters and their bases, in pairs.
+  var LED_ACCENTS = [
+    { up: ["02", "04"], on: "ÁAÉEÍIÓOÚUÝYĆCĹLŃNŔRŚSŹZЃГЌК" },
+    { up: ["08", "04"], on: "ÀAÈEÌIÒOÙUẀWỲY" },
+    { up: ["04", "0a"], on: "ÂAÊEÎIÔOÛUĈCĜGĤHĴJŜSŴWŶY" },
+    { up: ["0a"], on: "ÄAËEÏIÖOÜUŸYЁEЇI" },
+    { up: ["0d", "16"], on: "ÃAÑNÕOĨIŨU" },
+    { up: ["04", "0a", "04"], touch: true, on: "ÅAŮU" },
+    { up: ["0a", "04"], on: "ČCĎDĚEŇNŘRŠSŤTŽZĽLǍAǏIǑOǓU" },
+    { up: ["11", "0e"], on: "ĂAĔEĞGĬIŎOŬUЙИЎY" },
+    { up: ["05", "0a"], on: "ŐOŰU" },
+    { up: ["0e"], on: "ĀAĒEĪIŌOŪU" },
+    { up: ["04"], on: "ĊCĖEĠGİIŻZ" },
+    { down: ["04", "08"], on: "ÇCŞSŢTȘSȚTĢGĶKĻLŅNŖR" },
+    { down: ["02", "03"], on: "ĄAĘEĮIŲU" },
+  ];
+  var ledAccents = null;
 
-  // LED lettering: one dot per lit pixel of each letter, <h> tall (7 dots), in <color>. Unknown characters are blank.
-  function ledText(text, h, color) {
-    var chars = String(text).toUpperCase().split("");
-    var pitch = h / 7, dot = pitch * 0.8;
-    var d = [];
-    chars.forEach(function (ch, i) {
-      var g = LED_GLYPHS[ch] || LED_GLYPHS[" "];
-      for (var row = 0; row < 7; row++) {
-        var bits = parseInt(g.substr(row * 2, 2), 16);
-        for (var col = 0; col < 5; col++) {
-          if (!(bits & (16 >> col))) continue;
-          var x = (i * 6 + col) * pitch, y = row * pitch;
-          d.push("M" + x.toFixed(2) + " " + y.toFixed(2) + "h" + dot.toFixed(2) + "v" + dot.toFixed(2) + "h-" + dot.toFixed(2) + "Z");
-        }
+  // A character's dots: { bits: 7 rows of 5 bits, up, down, touch }; null for one there is no dot-matrix letter for.
+  function ledGlyph(ch) {
+    if (!ledAccents) {
+      ledAccents = {};
+      LED_ACCENTS.forEach(function (a) {
+        for (var i = 0; i < a.on.length; i += 2) ledAccents[a.on.charAt(i)] = { base: a.on.charAt(i + 1), up: a.up || [], down: a.down || [], touch: a.touch };
+      });
+    }
+    var accent = ledAccents[ch];
+    var base = accent ? accent.base : ch;
+    var bits = LED_GLYPHS[LED_SAME[base] || base];
+    return bits ? { bits: bits, up: accent ? accent.up : [], down: accent ? accent.down : [], touch: accent && accent.touch } : null;
+  }
+
+  // Rows of dots <text>'s accents need above and below its letters.
+  function ledOverhang(text) {
+    var over = { up: 0, down: 0 };
+    String(text).toUpperCase().split("").forEach(function (ch) {
+      var g = ledGlyph(ch);
+      if (!g) return;
+      if (g.up.length) over.up = Math.max(over.up, g.up.length + (g.touch ? 0 : 1));
+      over.down = Math.max(over.down, g.down.length);
+    });
+    return over;
+  }
+
+  // LED lettering: one dot per lit pixel of each letter, <h> tall (7 dots), in <color>. Accents reach above and below
+  // <h>. Characters without a dot-matrix letter (Chinese, Japanese...) are drawn in <font>, lit in the same color.
+  function ledText(text, h, color, font) {
+    var runs = [];
+    String(text).toUpperCase().split("").forEach(function (ch) {
+      var dots = !!ledGlyph(ch), last = runs[runs.length - 1];
+      if (last && last.dots === dots) last.text += ch;
+      else runs.push({ dots: dots, text: ch });
+    });
+    if (runs.length < 2 && (!runs.length || runs[0].dots)) return ledRun(runs.length ? runs[0].text : "", h, color);
+    var line = el("div", "sb-led-line", { display: "flex", flexDirection: "row", alignItems: "center", height: px(h) });
+    runs.forEach(function (run, i) {
+      var e = run.dots ? ledRun(run.text, h, color) : textBox(run.text, h, font, color);
+      if (!run.dots) {
+        e.style.fontFamily = quoted(font) + ', "Noto Sans JP", "Noto Sans SC", "Noto Sans KR", "Noto Sans"';
+        // The sign font's size and shift are its own; these fill the line about as the dot-matrix letters do.
+        e.style.fontSize = px(h * 1.1);
+        e.style.top = "0px";
+        if (glowOnly) e.style.visibility = "visible";
       }
+      if (i > 0) e.style.marginLeft = px(h / 7);
+      line.appendChild(e);
+    });
+    return line;
+  }
+
+  // One stretch of dot-matrix letters.
+  function ledRun(text, h, color) {
+    var chars = text.split("");
+    var pitch = h / 7, dot = pitch * 0.8;
+    var over = ledOverhang(text);
+    var d = [];
+    var row = function (bits, i, y) {
+      for (var col = 0; col < 5; col++) {
+        if (!(bits & (16 >> col))) continue;
+        var x = (i * 6 + col) * pitch;
+        d.push("M" + x.toFixed(2) + " " + ((y + over.up) * pitch).toFixed(2) + "h" + dot.toFixed(2) + "v" + dot.toFixed(2) + "h-" + dot.toFixed(2) + "Z");
+      }
+    };
+    chars.forEach(function (ch, i) {
+      var g = ledGlyph(ch);
+      for (var r = 0; r < 7; r++) row(parseInt(g.bits.substr(r * 2, 2), 16), i, r);
+      g.up.forEach(function (bits, k) { row(parseInt(bits, 16), i, k - g.up.length - (g.touch ? 0 : 1)); });
+      g.down.forEach(function (bits, k) { row(parseInt(bits, 16), i, 7 + k); });
     });
     var w = Math.max(1, chars.length * 6 - 1) * pitch;
+    var full = h + (over.up + over.down) * pitch;
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
     svg.setAttribute("class", "sb-led");
-    svg.setAttribute("viewBox", "0 0 " + w.toFixed(2) + " " + h.toFixed(2));
+    svg.setAttribute("viewBox", "0 0 " + w.toFixed(2) + " " + full.toFixed(2));
     svg.setAttribute("width", String(w * ppu));
-    svg.setAttribute("height", String(h * ppu));
+    svg.setAttribute("height", String(full * ppu));
     if (d.length) {
       var path = document.createElementNS(ns, "path");
       path.setAttribute("d", d.join(""));
@@ -216,7 +306,14 @@
     }
     // The glow pass (the lit parts of the sign at night) shows only LED lettering.
     if (glowOnly) svg.style.visibility = "visible";
-    return svg;
+    if (!over.up && !over.down) return svg;
+    // Accents hang out of a box the letters' size, so the text lines up as it does without them.
+    var box = el("div", null, { position: "relative", width: px(w), height: px(h), flexShrink: "0" });
+    svg.style.position = "absolute";
+    svg.style.left = "0px";
+    svg.style.top = px(-over.up * pitch);
+    box.appendChild(svg);
+    return box;
   }
 
   // Whether a background color is light (white, yellow...), so white artwork needs an outline to show on it.
@@ -232,7 +329,28 @@
   // optional border) or "plain" (just colored text, e.g. UK primary route numbers). "onLight" replaces any of these
   // settings on light backgrounds (e.g. outlined artwork for a white shield), "onWide" for three-character numbers
   // (e.g. a larger number on a wide shield), "onSingle" for one-character numbers (e.g. a wider font).
+  // On a route marker sign ("board": "markers") a plate stands alone: "backing" (the part's, else the theme plate's) is
+  // the color of the square panel it is mounted on, "none" for a cut-out plate. The part's height includes it.
   function renderShield(item, ctx) {
+    var shields = T.def.shields || {};
+    var def = shields[item.network] || shields[Object.keys(shields)[0]] || {};
+    var backing = item.backing != null ? item.backing : ctx.bare ? def.backing : null;
+    if (backing === "none") backing = null;
+    if (!backing && !ctx.bare) return renderPlate(item, ctx);
+    var on = { font: ctx.font, fg: ctx.fg, bg: backing || "#000000", led: ctx.led };
+    if (!backing) return renderPlate(item, on);
+    var h = item.height || DEFAULTS.shieldHeight;
+    var part = {};
+    for (var k in item) part[k] = item[k];
+    part.height = h * 0.9;
+    var box = el("div", "sb-backing", {
+      display: "flex", flexDirection: "row", justifyContent: "center", backgroundColor: backing, padding: px(h * 0.05), borderRadius: px(h * 0.06),
+    });
+    box.appendChild(renderPlate(part, on));
+    return box;
+  }
+
+  function renderPlate(item, ctx) {
     var shields = T.def.shields || {};
     var def = shields[item.network] || shields[Object.keys(shields)[0]] || { shape: "rect", bg: "#ffffff", fg: "#000000" };
     var over = function (settings) {
@@ -747,9 +865,14 @@
       display: "flex", flexDirection: "column", alignItems: { start: "flex-start", end: "flex-end" }[item.align] || "center",
       backgroundColor: item.background || "#0b0b0b", padding: px(h * 0.35) + " " + px(h * 0.5),
     });
+    var hang = 0;
     (item.lines && item.lines.length ? item.lines : [""]).forEach(function (line, i) {
-      var t = ledText(line, h, color);
-      if (i > 0) t.style.marginTop = px(h * 0.4);
+      var t = ledText(line, h, color, ctx.font);
+      var over = ledOverhang(line);
+      // Room for accents over this line and under the one before it (the usual spacing already has a dot or two).
+      var space = (i > 0 ? h * 0.4 : 0) + Math.max(0, over.up - 1) * h / 7 + hang;
+      if (space > 0) t.style.marginTop = px(space);
+      hang = Math.max(0, over.down - 1) * h / 7;
       box.appendChild(t);
     });
     return box;
@@ -811,6 +934,8 @@
         var ref = Math.max(spacingHeight(previous), spacingHeight(child));
         gap = child.gapBefore != null ? child.gapBefore
           : item.gap != null ? item.gap
+          // Plates of a route marker sign are bolted to the post just apart.
+          : ctx.bare ? DEFAULTS.shieldHeight * 0.04
           : ref * (horizontal ? DEFAULTS.itemGap : DEFAULTS.lineGap);
       }
       // A part's own margin ({ top, right, bottom, left } in sign units) adds to the gap before it.
@@ -851,6 +976,9 @@
   // <inRow>: the item sits in a row (a divider there is a vertical line between columns).
   function renderItem(item, ctx, path, inRow) {
     var e;
+    if (ctx.bare && item && /^(text|arrow|symbol|diagram)$/.test(item.type) && !item.box) return tag(renderMarkerPlate(item, ctx, inRow), path);
+    // Tabs belong to a sign's panel: on a route marker sign, one is a plate like any other.
+    if (ctx.bare && item && item.type === "tab") return tag(renderChip(item, ctx, path), path);
     switch (item && item.type) {
       case "text": e = renderText(item, ctx); break;
       case "shield": e = renderShield(item, ctx); break;
@@ -882,6 +1010,22 @@
   function boxColors(item, ctx) {
     var s = item.scheme ? scheme(item.scheme) : { bg: ctx.fg, fg: ctx.bg };
     return { bg: item.background || s.bg, fg: item.foreground || s.fg };
+  }
+
+  // A text, arrow or symbol of a route marker sign on a plate of its own (NORTH, JCT, BUSINESS, an arrow), in the sign's
+  // colors: as wide as the column it is in, so it matches the route plate it goes with ("place" makes it fit instead).
+  function renderMarkerPlate(item, ctx, inRow) {
+    var c = ctx.plate, line = DEFAULTS.border * 0.4;
+    var h = item.type === "text" ? heightOf(item) : heightOf(item) * 0.5;
+    var outer = el("div", "sb-marker", { display: "flex", flexDirection: "column", backgroundColor: c.bg, padding: px(line * 0.75), borderRadius: px(line * 2.5) });
+    if (!inRow) outer.style.alignSelf = "stretch";
+    var inner = el("div", null, {
+      display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", border: px(line) + " solid " + c.fg, borderRadius: px(line * 1.75),
+      padding: px(h * 0.35) + " " + px(h * 0.4),
+    });
+    inner.appendChild(renderItem(item, { font: ctx.font, fg: c.fg, bg: c.bg }, null, true));
+    outer.appendChild(inner);
+    return outer;
   }
 
   // A small colored box with its own parts inside (a route patch, a TOLL or speed plate): it sets the background
@@ -973,7 +1117,8 @@
   // Minimum sign width for "at least N lanes", at the default 70% sign size less a little clearance: highway lanes
   // (the theme's lane width, 4 m) or the narrower lanes of local roads (3 m).
   function laneWidth(kind) {
-    var lane = kind === "local" ? 3 / 0.0254 : (T.def.laneWidth || 4 / 0.0254);
+    var meter = (T.def.units === "mm" ? 25.4 : 1) / 0.0254;
+    var lane = kind === "local" ? 3 * meter : (T.def.laneWidth || 4 * meter);
     return (lane / 0.7) * 0.92;
   }
 
@@ -996,6 +1141,15 @@
     var minWidth = doc.minLanes ? doc.minLanes * laneWidth(doc.laneKind) : doc.minWidth;
 
     var sign = el("div", "sb-sign");
+
+    // Route markers: no panel. Every part is a plate of its own on the post, with the background showing between them.
+    // Chips without colors get the sign's (they swap the legend and background of what they are on).
+    if (doc.board === "markers") {
+      sign.appendChild(renderContainer({ type: "column", items: items, align: doc.align || "center", gap: doc.gap },
+        { font: ctx.font, fg: s.bg, bg: s.fg, bare: true, plate: s }, false, ""));
+      if (glowOnly) sign.style.visibility = "hidden";
+      return sign;
+    }
 
     // Tabs, grouped by side: left, center, right.
     var sides = { left: [], center: [], right: [] };

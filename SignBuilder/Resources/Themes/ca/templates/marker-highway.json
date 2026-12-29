@@ -1,0 +1,29 @@
+{
+  "formatVersion": 2,
+  "theme": "ca",
+  "id": "marker-highway",
+  "name": "Route marker",
+  "board": "markers",
+  "scheme": "white",
+  "align": "center",
+  "support": "ground",
+  "items": [
+    {
+      "type": "text",
+      "text": "SOUTH",
+      "height": 7,
+      "font": "RG2014D"
+    },
+    {
+      "type": "shield",
+      "network": "ON",
+      "number": "401",
+      "height": 30
+    },
+    {
+      "type": "arrow",
+      "direction": "up",
+      "height": 12
+    }
+  ]
+}

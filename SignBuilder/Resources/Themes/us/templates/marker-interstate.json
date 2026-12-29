@@ -1,0 +1,29 @@
+{
+  "formatVersion": 2,
+  "theme": "us",
+  "id": "marker-interstate",
+  "name": "Route marker: Interstate",
+  "board": "markers",
+  "scheme": "blue",
+  "align": "center",
+  "support": "ground",
+  "items": [
+    {
+      "type": "text",
+      "text": "SOUTH",
+      "height": 8,
+      "font": "RG2014D"
+    },
+    {
+      "type": "shield",
+      "network": "I",
+      "number": "95",
+      "height": 30
+    },
+    {
+      "type": "arrow",
+      "direction": "up",
+      "height": 12
+    }
+  ]
+}

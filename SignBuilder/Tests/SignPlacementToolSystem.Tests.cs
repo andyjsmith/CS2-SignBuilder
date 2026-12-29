@@ -42,6 +42,13 @@ namespace SignBuilder.Tools
         /// <summary>Draws the preview for a road position (as hovering would).</summary>
         public void PreviewForTest(Entity edge, float t) => DrawPreview(new RoadProbe(EntityManager, m_PrefabSystem).SnapAt(edge, t), $"road {edge} {t}");
 
+        private IEnumerator WaitThenBuild(RoadProbe.Snap snap)
+        {
+            var end = UnityEngine.Time.realtimeSinceStartup + 15f;
+            while (!FacesReady && UnityEngine.Time.realtimeSinceStartup < end) yield return null;
+            Build(snap, "Saved.", afterwards: () => m_Replacing = Entity.Null);
+        }
+
         /// <summary>Test hook: build at a road edge without a mouse click.</summary>
         public void PlaceForTest(Entity edge, float t, IReadOnlyList<JObject> designs, LayoutOptions options)
         {

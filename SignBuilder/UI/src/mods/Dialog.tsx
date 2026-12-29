@@ -31,6 +31,8 @@ export const Dialog = (props: {
   dock: "center" | "bottom" | "top";
   className?: string;
   header?: ReactNode;
+  /** Small buttons at the right end of the title bar (undo and redo). */
+  tools?: ReactNode;
   children: ReactNode;
 }) => {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -60,6 +62,7 @@ export const Dialog = (props: {
           {/* Header controls take the rest of the bar (and wrap onto more rows when they need to). */}
           {props.header ? <div className={styles.dialogHeaderFill} onMouseDown={(e) => e.stopPropagation()}>{props.header}</div>
             : <div className={styles.dialogHeaderSpace} />}
+          {props.tools && <div onMouseDown={(e) => e.stopPropagation()}>{props.tools}</div>}
           <div className={styles.dialogClose} title="Close" onMouseDown={(e) => e.stopPropagation()} onClick={props.onClose} />
         </div>
         {props.children}

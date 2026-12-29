@@ -1,0 +1,52 @@
+{
+  "formatVersion": 2,
+  "theme": "au",
+  "id": "marker-routes",
+  "name": "Route markers",
+  "board": "markers",
+  "scheme": "green",
+  "align": "center",
+  "support": "ground",
+  "items": [
+    {
+      "type": "row",
+      "align": "start",
+      "items": [
+        {
+          "type": "column",
+          "align": "center",
+          "items": [
+            {
+              "type": "shield",
+              "network": "NR",
+              "number": "31",
+              "height": 24
+            },
+            {
+              "type": "arrow",
+              "direction": "left",
+              "height": 10
+            }
+          ]
+        },
+        {
+          "type": "column",
+          "align": "center",
+          "items": [
+            {
+              "type": "shield",
+              "network": "STATE",
+              "number": "43",
+              "height": 24
+            },
+            {
+              "type": "arrow",
+              "direction": "right",
+              "height": 10
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

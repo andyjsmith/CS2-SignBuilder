@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
+using Newtonsoft.Json;
 using Unity.Mathematics;
 using SignBuilder.Core;
 using SignBuilder.Geometry;
@@ -22,6 +24,9 @@ namespace SignBuilder.Assemblies
         public bool Back;
         /// <summary>Height shift in meters (+ = up) from where the sign would hang; it still overlaps its beam.</summary>
         public float Raise;
+        /// <summary>This sign's size relative to the structure's sign size (1 = the same).</summary>
+        [DefaultValue(1f), JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public float Scale = 1f;
 
         public SignSlot Clone() => (SignSlot)MemberwiseClone();
     }
@@ -62,6 +67,9 @@ namespace SignBuilder.Assemblies
         public float RoadGap = kDefaultRoadGap;
         /// <summary>Overhead signs get light fixtures on arms below them, and their faces glow brighter at night.</summary>
         public bool Lights;
+        /// <summary>A roadside sign on slim round posts (route markers) instead of steel beams.</summary>
+        [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)]
+        public bool Pole;
         public List<SignSlot> Signs = new();
 
         /// <summary>Default sign size, shown to players as 100%: full MUTCD size is too big for the game's 4 m lanes.</summary>
@@ -71,6 +79,9 @@ namespace SignBuilder.Assemblies
         public const float kGantryRoadGap = 2.0f;
 
         public SignSlot Slot(int sign) => sign < Signs.Count ? Signs[sign] : new SignSlot();
+
+        /// <summary>Sign <paramref name="sign"/>'s physical size relative to full MUTCD size.</summary>
+        public float ScaleOf(int sign) => SignScale * Slot(sign).Scale;
 
         public void EnsureSigns(int count)
         {
@@ -104,6 +115,51 @@ namespace SignBuilder.Assemblies
         /// <summary>Per lane: offset, direction, width, carriageway.</summary>
         public List<float[]> Lanes = new();
         public LayoutOptions Options = new();
+        /// <summary>
+        /// Where the structure was put (x y z, and x y z w), and any tilt in that (see <see cref="RoadProbe.Snap.Tilt"/>):
+        /// how far its object is from there now is how far another mod moved it. Records from before 1.1 have none.
+        /// </summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public float[] Origin;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public float[] Rotation;
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+        public float[] Tilt;
+
+        public void PlacedAt(AssemblyPlacement placement)
+        {
+            Origin = new[] { placement.Origin.x, placement.Origin.y, placement.Origin.z };
+            Rotation = Values(placement.Rotation);
+        }
+
+        private static float[] Values(quaternion q) => new[] { q.value.x, q.value.y, q.value.z, q.value.w };
+
+        /// <summary>
+        /// This context's snap moved, turned and tilted with a structure placed at <paramref name="origin"/> that now stands
+        /// at <paramref name="position"/>. Differences up to <paramref name="slack"/> meters and
+        /// <paramref name="slackDegrees"/> degrees are not a move.
+        /// </summary>
+        public RoadProbe.Snap MovedSnap(float3 origin, quaternion rotation, float3 position, quaternion now, float slack, float slackDegrees)
+        {
+            var snap = ToSnap();
+            var turned = math.degrees(2f * math.acos(math.clamp(math.abs(math.dot(rotation.value, now.value)), 0f, 1f)));
+            if (math.distance(origin, position) <= slack && turned <= slackDegrees) return snap;
+            // Turning about the vertical turns the snap; whatever else there is stays as the structure's tilt.
+            var upright = math.mul(math.inverse(snap.Tilt), rotation);
+            static float Heading(quaternion q)
+            {
+                var forward = math.mul(q, new float3(0, 0, 1));
+                return math.atan2(forward.x, forward.z);
+            }
+            var turn = quaternion.RotateY(Heading(now) - Heading(upright));
+            snap.Tilt = math.normalize(math.mul(now, math.inverse(math.mul(turn, upright))));
+            snap.Point = position + math.mul(turn, snap.Point - origin);
+            snap.Tangent = math.mul(turn, snap.Tangent);
+            snap.Right = math.mul(turn, snap.Right);
+            // Freely placed: the angle the player sees, and turns it from.
+            if (Options.Free) snap.Turned = math.degrees(Heading(now) - Heading(upright));
+            return snap;
+        }
 
         public static PlacementContext From(RoadProbe.Snap s, LayoutOptions options) => new PlacementContext
         {
@@ -113,6 +169,7 @@ namespace SignBuilder.Assemblies
             Carriageways = s.Carriageways.Select(c => new[] { c.Offset, c.Width, c.WallLeft ? 1f : 0f, c.WallRight ? 1f : 0f }).ToList(),
             Lanes = s.Lanes.Select(l => new[] { l.Offset, l.Direction, l.Width, l.Carriageway }).ToList(),
             Options = (options ?? new LayoutOptions()).Clone(),
+            Tilt = math.abs(s.Tilt.value.w) > 0.99999f ? null : Values(s.Tilt),
         };
 
         public RoadProbe.Snap ToSnap()
@@ -124,6 +181,7 @@ namespace SignBuilder.Assemblies
                 Tangent = new float3(Tangent[0], Tangent[1], Tangent[2]),
                 Right = new float3(Right[0], Right[1], Right[2]),
             };
+            if (Tilt != null) s.Tilt = new quaternion(Tilt[0], Tilt[1], Tilt[2], Tilt[3]);
             foreach (var c in Carriageways)
             {
                 s.Carriageways.Add(new RoadProbe.Carriageway { Offset = c[0], Width = c[1], WallLeft = c.Length > 2 && c[2] > 0f, WallRight = c.Length > 3 && c[3] > 0f });

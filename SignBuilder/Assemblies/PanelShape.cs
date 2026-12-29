@@ -40,6 +40,9 @@ namespace SignBuilder.Assemblies
                 else bands.Add((y, y + 1, mask));
             }
 
+            // Nothing at all across the sign between two of its parts: a gap (the plates of a route marker sign), which stays open.
+            bool Gap(int i) => i > 0 && i < bands.Count - 1 && bands[i].y1 - bands[i].y0 >= 2 && !bands[i].mask.Any(m => m);
+
             // Fold thin bands (anti-aliased or rounded edges) into a neighbor, keeping the union of both.
             var minRows = Mathf.Max(2, Mathf.RoundToInt(h * kMinBand));
             bool merged;
@@ -48,8 +51,11 @@ namespace SignBuilder.Assemblies
                 merged = false;
                 for (var i = 0; i < bands.Count && bands.Count > 1; i++)
                 {
-                    if (bands[i].y1 - bands[i].y0 >= minRows) continue;
-                    var j = i == 0 ? 1 : i == bands.Count - 1 ? i - 1
+                    if (bands[i].y1 - bands[i].y0 >= minRows || Gap(i)) continue;
+                    var below = i > 0 && !Gap(i - 1);
+                    var above = i < bands.Count - 1 && !Gap(i + 1);
+                    if (!below && !above) continue;
+                    var j = !below ? i + 1 : !above ? i - 1
                         : (bands[i - 1].y1 - bands[i - 1].y0 >= bands[i + 1].y1 - bands[i + 1].y0 ? i - 1 : i + 1);
                     var union = bands[i].mask.Zip(bands[j].mask, (a, b) => a || b).ToArray();
                     var lo = Mathf.Min(i, j);

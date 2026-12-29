@@ -107,7 +107,22 @@ namespace SignBuilder.Rendering
             var startFrame = Time.frameCount;
             var cold = m_View == null;
             m_Timings.Clear();
-            var inner = BakeOne(design, pixelsPerInch, onDone);
+            LastError = null;
+            // Whatever goes wrong, the caller hears about it and the next bake can start.
+            var answered = false;
+            void Answer(BakedFace face)
+            {
+                if (answered) return;
+                answered = true;
+                onDone(face);
+            }
+            var inner = Core.Coroutines.Guarded(BakeOne(design, pixelsPerInch, Answer), e =>
+            {
+                Mod.log.Warn(e, "Drawing a sign failed");
+                LastError = e.Message;
+                m_Drawing = false;
+                Answer(null);
+            });
             try
             {
                 while (inner.MoveNext()) yield return inner.Current;
@@ -135,7 +150,11 @@ namespace SignBuilder.Rendering
             if (m_View != null || m_Busy) yield break;
             m_Busy = true;
             var start = Time.realtimeSinceStartup;
-            var inner = Initialize();
+            var inner = Core.Coroutines.Guarded(Initialize(), e =>
+            {
+                Mod.log.Warn(e, "Starting the sign renderer failed");
+                LastError = e.Message;
+            });
             try
             {
                 while (inner.MoveNext()) yield return inner.Current;
@@ -143,7 +162,7 @@ namespace SignBuilder.Rendering
             finally
             {
                 m_Busy = false;
-                Mod.log.Info($"Sign renderer ready in {Time.realtimeSinceStartup - start:F1} s");
+                Mod.log.Info(m_Loaded ? $"Sign renderer ready in {Time.realtimeSinceStartup - start:F1} s" : $"The sign renderer did not start: {LastError}");
             }
         }
 
@@ -186,9 +205,12 @@ namespace SignBuilder.Rendering
                 yield break;
             }
 
+            // A renderer whose page did not load (now, or for an earlier sign) starts over.
+            if (!m_Loaded) TearDown();
             if (m_View == null) yield return Initialize();
             if (!m_Loaded)
             {
+                TearDown();
                 onDone(null);
                 yield break;
             }
@@ -221,16 +243,24 @@ namespace SignBuilder.Rendering
                     if (ScriptMode == null) ScriptMode = found;
                 }
 
-                // Fallback: navigate to the page with the design in the URL hash, alternating between two
-                // identical pages so every bake is a full navigation (the path proven in the spikes).
+                // Fallback: load the page again, alternating between two identical pages so it is a full navigation, and
+                // draw the design there. (Where scripts never draw, the design goes in the URL hash instead, escaped in
+                // pieces: a design carries its whole theme, more than Uri.EscapeDataString takes at once.)
                 if (!found)
                 {
                     m_Loaded = false;
                     m_UseB = !m_UseB;
-                    m_View.url = $"coui://{kHost}/Renderer/{(m_UseB ? "renderer-b.html" : "renderer.html")}#{ppiText}|{Uri.EscapeDataString(json)}";
+                    var page = $"coui://{kHost}/Renderer/{(m_UseB ? "renderer-b.html" : "renderer.html")}";
+                    m_View.url = ScriptMode == true ? page : $"{page}#{ppiText}|{Escape(json)}";
                     var deadline = Time.realtimeSinceStartup + 8f;
                     while (!m_Loaded && Time.realtimeSinceStartup < deadline) yield return null;
+                    if (!m_Loaded)
+                    {
+                        LastError ??= "the renderer page did not load";
+                        break;
+                    }
                     yield return new WaitForSecondsRealtime(0.5f);
+                    if (ScriptMode == true) m_View.View.ExecuteScript($"window.hsRender({json}, {ppiText});");
                     yield return DrawFrames(6);
                     pixels = Readback(out width, out height);
                     found = pixels != null && FindBounds(pixels, width, height, out bounds);
@@ -242,7 +272,7 @@ namespace SignBuilder.Rendering
                 }
 
                 if (pixels == null) { LastError = "GPU readback failed"; break; }
-                if (!found) { LastError = "rendered nothing"; break; }
+                if (!found) { LastError = "there is nothing on it to draw"; break; }
                 // The sign is anchored top-left (row height-1 after the flip); touching the right edge
                 // or the bottom row means it was clipped.
                 if (bounds.xMax >= width || bounds.yMin <= 0)
@@ -294,8 +324,23 @@ namespace SignBuilder.Rendering
             onDone(null);
         }
 
+        private static string Escape(string text)
+        {
+            const int piece = 16000;
+            var result = new StringBuilder(text.Length * 2);
+            for (var i = 0; i < text.Length;)
+            {
+                var length = Math.Min(piece, text.Length - i);
+                if (i + length < text.Length && char.IsHighSurrogate(text[i + length - 1])) length--;
+                result.Append(Uri.EscapeDataString(text.Substring(i, length)));
+                i += length;
+            }
+            return result.ToString();
+        }
+
         private IEnumerator Initialize()
         {
+            m_Loaded = false;
             m_UISystem = GameManager.instance.userInterface.view.uiSystem;
             m_UISystem.AddHostLocation(kHost, m_ResourcesDir, shouldWatch: false);
             // Player themes (fonts, plate artwork) load from ModsData.
@@ -493,12 +538,20 @@ namespace SignBuilder.Rendering
             return sb.ToString();
         }
 
-        public void Dispose()
+        public void Dispose() => TearDown();
+
+        /// <summary>Ends the off-screen renderer, if there is one; the next bake starts a new one.</summary>
+        private void TearDown()
         {
+            m_Loaded = false;
+            m_Drawing = false;
             RenderPipelineManager.endFrameRendering -= OnEndFrame;
             if (m_View != null) m_UISystem.DestroyView(m_View);
             if (m_DummyCamera != null) Object.Destroy(m_DummyCamera.gameObject);
             if (m_CameraTarget != null) { m_CameraTarget.Release(); Object.Destroy(m_CameraTarget); }
+            m_View = null;
+            m_DummyCamera = null;
+            m_CameraTarget = null;
         }
     }
 }
