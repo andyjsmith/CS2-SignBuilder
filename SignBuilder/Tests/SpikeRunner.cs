@@ -170,6 +170,16 @@ namespace SignBuilder.Tests
                 yield return RunBugsE2E();
                 yield break;
             }
+            if (m_Mode == "panels-e2e")
+            {
+                yield return RunPanelsE2E();
+                yield break;
+            }
+            if (m_Mode == "place-e2e")
+            {
+                yield return RunPlaceE2E();
+                yield break;
+            }
             if (m_Mode == "editors-e2e")
             {
                 yield return RunEditorsE2E();

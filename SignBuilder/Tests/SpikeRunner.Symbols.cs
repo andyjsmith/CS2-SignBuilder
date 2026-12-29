@@ -100,7 +100,8 @@ namespace SignBuilder.Tests
         // Clicks the innermost element whose own text is <text> (DOM click events reach React in Gameface).
         private const string ClickText = "var clickText = function (t) { var all = Array.prototype.slice.call(document.querySelectorAll('div')); " +
             "var e = all.filter(function (d) { return d.textContent === t && d.children.length === 0; })[0]; " +
-            "if (e) e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return !!e; };";
+            "if (e) e.dispatchEvent(new MouseEvent('click', { bubbles: true })); return !!e; }; " +
+            "var clickCategory = function (c) { var e = document.querySelector('[data-sb-category=\"' + c + '\"]'); if (e) e.dispatchEvent(new MouseEvent('click', { bubbles: true })); };";
 
         private IEnumerator TestSymbolDesigner(SignBuilderUISystem ui)
         {
@@ -117,8 +118,8 @@ namespace SignBuilder.Tests
             Run("window.__signBuilderPickSymbol();");
             yield return new WaitForSecondsRealtime(1.5f);
             SpikeReport.Screenshot("sym_picker_symbols.png");
-            yield return Ask(ui, "var t = document.body.textContent; return { open: t.indexOf('Choose a symbol') >= 0, recreation: t.indexOf('Recreation') >= 0, services: t.indexOf('Services') >= 0, arrowsStandard: t.indexOf('Arrows: Standard') >= 0, arrowsLane: t.indexOf('Arrows: Lane') >= 0, arrowsWide: t.indexOf('Arrows: Wide') >= 0 };", "sym.picker.categories");
-            Run(ClickText + "clickText('Arrows: Standard');");
+            yield return Ask(ui, "var cat = function (c) { return document.querySelector('[data-sb-category=\"' + c + '\"]'); }; var t = document.body.textContent; return { open: t.indexOf('Choose a symbol') >= 0, recreation: t.indexOf('Recreation') >= 0, services: t.indexOf('Services') >= 0, arrowsStandard: !!cat('Arrows: Standard'), arrowsLane: !!cat('Arrows: Lane'), arrowsWide: !!cat('Arrows: Wide') };", "sym.picker.categories");
+            Run(ClickText + "clickCategory('Arrows: Standard');");
             yield return new WaitForSecondsRealtime(1.5f);
             SpikeReport.Screenshot("sym_picker_arrows.png");
             yield return Ask(ui, "return { cells: document.querySelectorAll('[title^=\"Standard: \"]').length };", "sym.picker.standardArrows");
@@ -134,15 +135,17 @@ namespace SignBuilder.Tests
             Run(ClickText + "clickText(\"This theme's\");");
             yield return new WaitForSecondsRealtime(1f);
             SpikeReport.Screenshot("sym_picker_libraries.png");
-            Run(ClickText + "clickText('TSRGD (United Kingdom)');");
+            // The list's choices are spans.
+            Run("var c = Array.prototype.slice.call(document.querySelectorAll('span')).filter(function (e) { return e.textContent === 'TSRGD (United Kingdom)'; })[0]; if (c) c.dispatchEvent(new MouseEvent('click', { bubbles: true }));");
             yield return new WaitForSecondsRealtime(1f);
-            Run(ClickText + "clickText('Arrows: Lane');");
+            Run(ClickText + "clickCategory('Arrows: Lane');");
             yield return new WaitForSecondsRealtime(1.5f);
             SpikeReport.Screenshot("sym_picker_uk_lane.png");
             yield return Ask(ui, "return { cells: document.querySelectorAll('[title^=\"Lane: \"]').length };", "sym.picker.ukLaneArrows");
             Run("var c = document.querySelector('[title=\"Lane: turn-left\"]'); if (c) c.dispatchEvent(new MouseEvent('click', { bubbles: true }));");
             yield return new WaitForSecondsRealtime(1.5f);
             yield return Ask(ui, "return window.__signBuilderDesign.items[0].items[1];", "sym.picker.ukPicked");
+            Check("sym.picker.ukPicked", !string.IsNullOrEmpty((string)Report(ui)["library"]), "an arrow from the UK library");
             // The borrowed UK arrow: "Arrows from" shows the UK library.
             Run("window.__signBuilderSelect('1.5');");
             yield return new WaitForSecondsRealtime(1.5f);

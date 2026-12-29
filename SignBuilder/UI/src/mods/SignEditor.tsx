@@ -62,6 +62,8 @@ export const SignEditor = () => {
   const [baseline, setBaseline] = useState(() => JSON.stringify(blankFor()));
   const [question, setQuestion] = useState<Question | null>(null);
   // A placed roadside sign's lights (as placed, and as changed in the designer).
+  // The signs of a gantry being moved or duplicated (the designer holds only the sign it was last used for).
+  const [moving, setMoving] = useState<Design[] | null>(null);
   const [lights, setLights] = useState({ placed: false, now: false });
   const dirty = JSON.stringify(design) !== baseline || lights.placed !== lights.now;
   /** Loads a design (template, placed sign, blank): it starts out unchanged. <fresh>: another sign, so earlier changes cannot be undone. */
@@ -83,6 +85,7 @@ export const SignEditor = () => {
     try {
       const payload = JSON.parse(editing);
       const first = (payload.designs ?? [])[0];
+      setMoving(payload.kind === "gantry" ? payload.designs ?? [] : null);
       if (payload.kind === "posts" && first) {
         load(clone(first), true);
         setLights({ placed: !!payload.lights, now: !!payload.lights });
@@ -190,7 +193,8 @@ export const SignEditor = () => {
     );
   }
   if (mode === "posts" || mode === "pickRoad") {
-    return <PlacementBar status={status} onClose={close} onBack={() => cancelTool()} />;
+    const placed = mode === "pickRoad" ? moving : null;
+    return <PlacementBar status={status} replacing={replacing} designs={placed ?? [design]} themes={themes} onClose={close} onEdit={placed ? undefined : () => cancelTool()} />;
   }
 
   if (draft) {
@@ -238,7 +242,7 @@ export const SignEditor = () => {
       break;
     default:
       actions = [
-        { label: "Gantry", icon: <PlaceIcon kind="gantry" />, title: "Over the road on a truss or tube structure", onSelect: () => { settle(); startGantry([design]); } },
+        { label: "Gantry", icon: <PlaceIcon kind="gantry" />, title: "Over the road on a truss or tube structure", onSelect: () => { settle(); setMoving(null); startGantry([design]); } },
         { label: "Roadside", icon: <PlaceIcon kind="roadside" />, title: "On posts beside the road", onSelect: () => { settle(); startPosts(design); } },
         { label: "Prop", icon: <PlaceIcon kind="prop" />, title: "Just the sign, no supports: on any surface or the side of an elevated road", onSelect: () => { settle(); startPosts(design, "surface"); } },
       ];

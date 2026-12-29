@@ -121,14 +121,14 @@ export const PartsList = (props: {
           <div key={path} data-part-path={path}
             className={`${cls} ${marker === "inside" ? styles.dropInside : ""} ${dragging === path ? styles.dragging : ""}`}
             style={{
-              paddingLeft: 26 + depth * 18 + "rem",
+              paddingLeft: 20 + depth * 15 + "rem",
               borderTop: marker === "before" ? "2rem solid #ffd400" : undefined,
               borderBottom: marker === "after" ? `2rem solid ${level < depth ? "#ff9f1a" : "#ffd400"}` : undefined,
             }}
             onMouseDown={(e) => startDrag(e, path)}>
             <div data-part-icon className={styles.partIcon}>
               {item.type === "shield" && props.theme?.def.shields?.[item.network]?.img
-                ? <ThemeShieldIcon theme={props.theme} network={item.network} size={18} /> : <PartIcon type={item.type} size={0.7} />}
+                ? <ThemeShieldIcon theme={props.theme} network={item.network} size={16} /> : <PartIcon type={item.type} size={0.6} />}
             </div>
             <div className={styles.partName}>
               {describe(item, props.labels)}

@@ -30,6 +30,12 @@ namespace SignBuilder.Tests
             var spots = HighwaySpots(world.EntityManager, near, 6);
             yield return Test("undo.designer", UndoDesigner(ui));
             yield return Test("undo.gantry", UndoGantry(ui, tool, spots[0]));
+            for (var k = 0; k < 2; k++)
+            {
+                // Every other time straight from the designer, as in the test above.
+                if (k % 2 == 0) yield return Test("undo.designer", UndoDesigner(ui));
+                yield return Test("undo.fresh" + k, UndoFresh(ui, tool, spots[k % 2], k));
+            }
             yield return Test("markers.designer", MarkersDesigner(ui));
             yield return Test("markers.placed", MarkersPlaced(ui, tool, spots.Skip(1).ToList()));
             ui.SetEditorOpen(false);
@@ -40,12 +46,26 @@ namespace SignBuilder.Tests
         private const UnityEngine.InputSystem.Key kCtrl = UnityEngine.InputSystem.Key.LeftCtrl, kShift = UnityEngine.InputSystem.Key.LeftShift,
             kZ = UnityEngine.InputSystem.Key.Z, kY = UnityEngine.InputSystem.Key.Y;
 
+        /// <summary>
+        /// Holds these keys, or none. Works while another window is in front too: the keyboard is turned off then, and what
+        /// happens in the background has to be allowed first or it would be turned off again.
+        /// </summary>
+        private static void Keys(params UnityEngine.InputSystem.Key[] keys)
+        {
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            if (!Keyboard.current.enabled) InputSystem.EnableDevice(Keyboard.current);
+            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(keys));
+        }
+
         private static IEnumerator Press(params UnityEngine.InputSystem.Key[] keys)
         {
-            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(keys));
+            var focused = Application.isFocused;
+            Keys(keys);
             yield return null;
+            var seen = keys.All(k => Keyboard.current[k].isPressed);
             yield return null;
-            InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+            SpikeReport.Set($"press.{Time.frameCount}.{string.Join("+", keys)}", $"focused={focused}/{Application.isFocused} seen={seen} keyboard={(Keyboard.current.enabled ? "on" : "off")}");
+            Keys();
             yield return new WaitForSecondsRealtime(0.7f);
         }
 
@@ -95,8 +115,64 @@ namespace SignBuilder.Tests
             yield return Expect("undo.designer.ctrlShiftZ", n + 1, "");
         }
 
+        /// <summary>The first steps back after the gantry editor opens, with every step the tool kept or took.</summary>
+        private IEnumerator UndoFresh(SignBuilderUISystem ui, SignPlacementToolSystem tool, (Entity edge, float t) spot, int k)
+        {
+            if (!ui.EditorOpen) { ui.SetEditorOpen(true); yield return new WaitForSecondsRealtime(1.5f); }
+            tool.UndoLog.Clear();
+            tool.ArrangeForTest(spot.edge, spot.t, new List<JObject> { Template("guide-exit-tab") }, Options("doubleTruss", "span"));
+            yield return WaitArrange(tool, ui);
+            string State() { var i = JObject.Parse(ui.ArrangeInfoJson); return $"{i["type"]}/{i["signs"].Count()}/{string.Join(",", i["signs"].Select(s => ((float)s["x"]).ToString("F1")))}"; }
+            var seen = new List<string>();
+            var last = "";
+            var gap = 0f;
+            var gapAt = 0;
+            IEnumerator Watch(float seconds)
+            {
+                for (var end = Time.realtimeSinceStartup + seconds; Time.realtimeSinceStartup < end;)
+                {
+                    if (Time.unscaledDeltaTime > gap) { gap = Time.unscaledDeltaTime; gapAt = Time.frameCount; }
+                    if (State() != last) seen.Add($"f{Time.frameCount} {Time.realtimeSinceStartup:F2}s {last = State()}");
+                    yield return null;
+                }
+            }
+            tool.Arrange(new JObject { ["op"] = "addSign", ["design"] = Template("services-blue") }.ToString());
+            yield return WaitArrange(tool, ui);
+            yield return Watch(1.2f);
+            tool.Arrange("{\"op\":\"type\",\"value\":\"singleTruss\"}");
+            yield return Watch(1.2f);
+            for (var m = 0; m < 6; m++)
+            {
+                tool.Arrange(new JObject { ["op"] = "moveSign", ["index"] = 0, ["x"] = -3f + m * 0.5f, ["snap"] = false }.ToString());
+                yield return Watch(0.1f);
+            }
+            yield return Watch(1f);
+            seen.Add("COMMAND");
+            tool.Arrange("{\"op\":\"undo\"}");
+            yield return Watch(0.7f);
+            const string page = "var b = document.querySelector('[data-sb-undo]'); return { button: !!b, look: b ? b.className : '', open: !!document.querySelector('[data-sb-scene]'), question: document.body.textContent.indexOf('Keep editing') >= 0 };";
+            yield return Ask(ui, page, "undo.fresh" + k + ".page1");
+            seen.Add($"KEY f{Time.frameCount} {Time.realtimeSinceStartup:F2}s");
+            Keys(kCtrl, kZ);
+            yield return null;
+            yield return null;
+            Keys();
+            yield return Watch(0.7f);
+            yield return Ask(ui, page, "undo.fresh" + k + ".page2");
+            seen.Add($"BUTTON f{Time.frameCount} {Time.realtimeSinceStartup:F2}s");
+            Run(ClickOn + "clickOn('[data-sb-undo]');");
+            yield return Watch(0.7f);
+            var ok = State().StartsWith("doubleTruss/1/");
+            yield return Watch(2f);
+            SpikeReport.Set("undo.fresh" + k + ".log", (ok ? "" : "BAD ") + $"longest frame {gap * 1000f:F0}ms at f{gapAt} | seen: " + string.Join("; ", seen) + " | tool: " + string.Join("; ", tool.UndoLog));
+            Check("undo.fresh" + k + ".back", ok, "back to the start after three steps");
+            ui.SetEditorOpen(false);
+            yield return new WaitForSecondsRealtime(1f);
+        }
+
         private IEnumerator UndoGantry(SignBuilderUISystem ui, SignPlacementToolSystem tool, (Entity edge, float t) spot)
         {
+            tool.UndoLog.Clear();
             tool.ArrangeForTest(spot.edge, spot.t, new List<JObject> { Template("guide-exit-tab") }, Options("doubleTruss", "span"));
             yield return WaitArrange(tool, ui);
             JObject Info() => JObject.Parse(ui.ArrangeInfoJson);
@@ -133,6 +209,8 @@ namespace SignBuilder.Tests
             yield return new WaitForSecondsRealtime(0.7f);
             back.Add(State());
             SpikeReport.Set("undo.gantry.back", string.Join(" | ", back));
+            // Kept for each time it runs: only this tells a lost step from one that something else added.
+            SpikeReport.Set($"undo.gantry.log.{Time.frameCount}", (back[2].EndsWith("canUndo=False canRedo=True") ? "" : "BAD ") + string.Join(" | ", back) + " | " + string.Join("; ", tool.UndoLog));
             Check("undo.gantry.back", Plain(back[0]) == Plain(states[2]) && Plain(back[1]) == Plain(states[1]) && Plain(back[2]) == Plain(states[0]) && back[2].EndsWith("canUndo=False canRedo=True"),
                 "each step back in turn (command, Ctrl+Z, button), then nothing left to undo");
             for (var k = 0; k < 3; k++)
@@ -143,6 +221,30 @@ namespace SignBuilder.Tests
             yield return WaitArrange(tool, ui);
             SpikeReport.Set("undo.gantry.forward", State());
             Check("undo.gantry.forward", Plain(State()) == Plain(states[3]) && tool.PreviewReady, "the last arrangement again, drawn");
+            // The same steps over and over: how long each takes to arrive, and whether any never does.
+            var times = new List<string>();
+            var lost = 0;
+            for (var round = 0; round < 6; round++)
+                foreach (var how in new[] { "key", "button", "redoKey", "redoButton" })
+                {
+                    var was = Plain(State());
+                    var frame = Time.frameCount;
+                    var at = Time.realtimeSinceStartup;
+                    if (how == "key") Keys(kCtrl, kZ);
+                    else if (how == "redoKey") Keys(kCtrl, kY);
+                    else Run(ClickOn + (how == "button" ? "clickOn('[data-sb-undo]');" : "clickOn('[data-sb-redo]');"));
+                    yield return null;
+                    yield return null;
+                    Keys();
+                    while (Plain(State()) == was && Time.realtimeSinceStartup - at < 6f) yield return null;
+                    var came = Plain(State()) != was;
+                    if (!came) lost++;
+                    times.Add($"{how} {(came ? ((Time.realtimeSinceStartup - at) * 1000f).ToString("F0") + "ms" : "LOST")} {Time.frameCount - frame}f");
+                    // Right after one step, and after a rest.
+                    if (round % 2 == 0) yield return new WaitForSecondsRealtime(0.7f);
+                }
+            SpikeReport.Set("undo.gantry.times", string.Join(", ", times));
+            Check("undo.gantry.repeated", lost == 0, "24 steps by key and button, none lost");
             SpikeReport.Screenshot("undo_gantry.png");
             yield return new WaitForSecondsRealtime(0.5f);
             var before = SignPlacementToolSystem.LastPlaced;

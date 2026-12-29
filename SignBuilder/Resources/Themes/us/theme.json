@@ -100,7 +100,7 @@
     "purple": {
       "bg": "#5c2d91",
       "fg": "#ffffff",
-      "label": "E-ZPass / toll"
+      "label": "Toll"
     }
   },
   "shields": {
@@ -1306,7 +1306,7 @@
       }
     },
     {
-      "label": "E-ZPass",
+      "label": "Toll pass",
       "insert": "first",
       "item": {
         "type": "panel",
@@ -1315,7 +1315,7 @@
         "items": [
           {
             "type": "text",
-            "text": "E-ZPass ONLY",
+            "text": "TOLL PASS ONLY",
             "height": 12,
             "font": "RG2014E"
           }

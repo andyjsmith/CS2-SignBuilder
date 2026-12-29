@@ -3,7 +3,7 @@ import { Dialog } from "./Dialog";
 import { openThemesFolder } from "./bindings";
 import { ReactNode, useEffect, useState } from "react";
 import { AddParts } from "./AddParts";
-import { ArrowIcon, AlignIcon, CaretIcon, FolderIcon, PlusIcon, SymbolIcon, ThemeArrowIcon, ThemeShieldIcon } from "./Icons";
+import { ArrowIcon, AlignIcon, CaretIcon, FolderIcon, PlusIcon, SearchIcon, SymbolIcon, ThemeArrowIcon, ThemeShieldIcon } from "./Icons";
 import { Choice, ColorBox, ColorRows, Field, Flow, NumberBox, Option, Select, Swatches, TextBox } from "./Controls";
 import { Design, Item, clone, duplicateItem, getItem, insertItem, kindOf, moveItem, removeItem, updateItem } from "./designModel";
 import { PartsList } from "./PartsList";
@@ -185,15 +185,89 @@ const symbolOf = (libraries: Record<string, SymbolLibrary>, ref?: string): Libra
 
 // Symbols picked lately, most recent first (kept between sessions where the page can store them).
 const RECENT_KEY = "signBuilder.recentSymbols";
-const recentSymbols = (): string[] => {
-  try { return JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]"); } catch { return []; }
+const recentOf = (key: string): string[] => {
+  try { return JSON.parse(localStorage.getItem(key) ?? "[]"); } catch { return []; }
 };
-const rememberSymbol = (ref: string) => {
-  try { localStorage.setItem(RECENT_KEY, JSON.stringify([ref, ...recentSymbols().filter((r) => r !== ref)].slice(0, 12))); } catch { /* not stored */ }
+const remember = (key: string, id: string) => {
+  try { localStorage.setItem(key, JSON.stringify([id, ...recentOf(key).filter((r) => r !== id)].slice(0, 12))); } catch { /* not stored */ }
 };
+const recentSymbols = () => recentOf(RECENT_KEY);
+const rememberSymbol = (ref: string) => remember(RECENT_KEY, ref);
+// Each theme has route plates of its own.
+const recentShields = (theme: string) => recentOf(`signBuilder.recentShields.${theme}`);
+const rememberShield = (theme: string, id: string) => remember(`signBuilder.recentShields.${theme}`, id);
 
 /** An arrow picked in the symbol picker: the part becomes an Arrow part ("library": another library's arrows). */
 export type PickedArrow = { library?: string; style: string; direction: string };
+
+/** One choice in the symbol and shield pickers: its picture on sign green, with its name below. */
+const PickerCell = (props: { on: boolean; name: string; title: string; small?: boolean; onClick: () => void; children: ReactNode }) => (
+  <div className={`${props.on ? styles.pickerCellOn : styles.pickerCell} ${props.small ? styles.pickerCellSmall : ""}`} title={props.title} onClick={props.onClick}>
+    <div className={styles.pickerPicture}>{props.children}</div>
+    <div className={styles.pickerName}>{props.name}</div>
+  </div>
+);
+
+/** The window of the symbol and shield pickers: search, categories at the left, the recently used above the choices. */
+const PickerDialog = (props: {
+  title: string; search: string; onSearch: (v: string) => void; onClose: () => void; extra?: ReactNode;
+  groups: { heading?: string; rows: { id: string; label: string; count?: number }[] }[]; category: string; onCategory: (id: string) => void;
+  recent: ReactNode[]; cells: ReactNode[]; perRow: number; empty: ReactNode;
+}) => {
+  const searching = !!props.search.trim();
+  // Explicit rows: a wrapped flex row does not grow in Gameface.
+  const rows = (cells: ReactNode[]) => Array.from({ length: Math.ceil(cells.length / props.perRow) }, (_, r) => (
+    <div key={r} className={styles.symbolCells}>{cells.slice(r * props.perRow, (r + 1) * props.perRow)}</div>
+  ));
+  const now = props.groups.flatMap((g) => g.rows).find((r) => r.id === props.category);
+  return (
+    <div className={styles.confirmShade} onClick={props.onClose}>
+    <div className={`${styles.dialog} ${styles.pickerDialog}`} data-sb-picker onClick={(e) => e.stopPropagation()}>
+      <div className={styles.dialogHeader}>
+        <div className={styles.dialogTitle}>{props.title}</div>
+        <div className={styles.dialogHeaderSpace} />
+        <div className={styles.dialogClose} title="Close" onClick={props.onClose} />
+      </div>
+      <div className={styles.pickerTop}>
+        <div className={styles.pickerSearch}>
+          <TextBox fill value={props.search} placeholder="Search by name" onChange={props.onSearch} />
+          <div className={styles.pickerSearchIcon}><SearchIcon /></div>
+        </div>
+        {props.extra}
+      </div>
+      <div className={styles.pickerBody}>
+        {!searching && (
+          <Scrollable vertical trackVisibility="scrollable" className={styles.pickerCategories}>
+            {props.groups.filter((g) => g.rows.length > 0).map((g, i) => (
+              <div key={i} className={styles.pickerGroup}>
+                {g.heading && <div className={styles.pickerHeading}>{g.heading}</div>}
+                {g.rows.map((r) => (
+                  <div key={r.id} data-sb-category={r.id} className={r.id === props.category ? styles.pickerCategoryOn : styles.pickerCategory} onClick={() => props.onCategory(r.id)}>
+                    <div className={styles.rowLabel}>{r.label}</div>
+                    {r.count != null && <div className={styles.pickerCount}>{r.count}</div>}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </Scrollable>
+        )}
+        {/* A new list for each category and search, so it starts at its top. */}
+        <Scrollable key={searching ? "search" : props.category} vertical trackVisibility="scrollable" className={styles.pickerGrid}>
+          {!searching && props.recent.length > 0 && (
+            <div className={styles.pickerRecent} data-sb-recent>
+              <div className={styles.pickerHeading}>Recently used</div>
+              {rows(props.recent)}
+            </div>
+          )}
+          {!searching && now && props.cells.length > 0 && <div className={styles.pickerHeading}>{now.label}</div>}
+          {rows(props.cells)}
+          {props.cells.length === 0 && <div className={styles.symbolEmpty}>{props.empty}</div>}
+        </Scrollable>
+      </div>
+    </div>
+    </div>
+  );
+};
 
 /**
  * Picks a symbol, or an arrow: the theme's own libraries by default, any other library from the list. Symbols are
@@ -218,8 +292,10 @@ const SymbolPicker = (props: {
   // The arrows of the theme (as the sign draws them), or of the library shown.
   const arrowStyles = renderer ? renderer.arrowStyles(props.themeId, undefined, library || undefined) : [];
   const arrowCategory = (label: string) => "Arrows: " + label;
-  const categories = [...Array.from(new Set(entries.map((e) => e.sym.category ?? "Other"))).sort(), ...arrowStyles.map((s) => arrowCategory(s.label))];
-  const [category, setCategory] = useState<string | null>(null);
+  const symbolCategories = Array.from(new Set(entries.map((e) => e.sym.category ?? "Other"))).sort();
+  const categories = [...symbolCategories, ...arrowStyles.map((s) => arrowCategory(s.label))];
+  // Opens where the part's own symbol is.
+  const [category, setCategory] = useState<string | null>(() => { const s = symbolOf(props.libraries, props.value); return s ? s.category ?? "Other" : null; });
   const current = category && categories.includes(category) ? category : categories[0];
   const term = search.trim().toLowerCase();
   const matches = (e: { ref: string; sym: LibrarySymbol }) => !term || e.sym.name.toLowerCase().includes(term) || (e.sym.number ?? "").toLowerCase().includes(term) || e.ref.toLowerCase().includes(term);
@@ -228,57 +304,34 @@ const SymbolPicker = (props: {
   const pick = (ref: string) => { rememberSymbol(ref); props.onPick(ref); props.onClose(); };
   const arrowStyle = !term ? arrowStyles.find((s) => arrowCategory(s.label) === current) : undefined;
   const arrowCells = arrowStyle ? arrowStyle.directions.map((d) => (
-    <div key={d} className={styles.symbolCell} title={`${arrowStyle.label}: ${d}`}
+    <PickerCell key={d} on={false} name={d.charAt(0).toUpperCase() + d.slice(1).replace(/-/g, " ")} title={`${arrowStyle.label}: ${d}`}
       onClick={() => { props.onPickArrow({ library: library || undefined, style: arrowStyle.id, direction: d }); props.onClose(); }}>
-      <ThemeArrowIcon theme={props.themeId} style={arrowStyle.id} direction={d} library={library || undefined} box={arrowStyle.box} size={36} />
-    </div>
+      <ThemeArrowIcon theme={props.themeId} style={arrowStyle.id} direction={d} library={library || undefined} box={arrowStyle.box} size={48} />
+    </PickerCell>
   )) : null;
   const cell = (e: { ref: string; lib: string; sym: LibrarySymbol }) => (
-    <div key={e.ref} className={e.ref === props.value ? styles.symbolCellOn : styles.symbolCell} onClick={() => pick(e.ref)}
+    <PickerCell key={e.ref} on={e.ref === props.value} name={e.sym.name} onClick={() => pick(e.ref)}
       title={e.sym.name + (e.sym.number ? ` (${e.sym.number})` : "") + (props.own.includes(e.lib) ? "" : ` · ${props.libraries[e.lib]?.name ?? e.lib}`)}>
-      <SymbolIcon symbol={e.sym} size={40} />
-    </div>
+      <SymbolIcon symbol={e.sym} fit={{ w: 92, h: 46 }} />
+    </PickerCell>
   );
   const cells = arrowCells ?? list.map(cell);
   return (
-    <div className={styles.confirmShade} onClick={props.onClose}>
-    <div className={`${styles.dialog} ${styles.symbolDialog}`} onClick={(e) => e.stopPropagation()}>
-      <div className={styles.dialogHeader}>
-        <div className={styles.dialogTitle}>Choose a symbol</div>
-        <div className={styles.dialogHeaderSpace} />
-        <div className={styles.dialogClose} title="Close" onClick={props.onClose} />
-      </div>
-      <div className={styles.symbolTop}>
-        <div className={styles.symbolSearch}><TextBox value={search} onChange={(v) => { setSearch(v); setEverywhere(false); }} /></div>
-        <div className={styles.symbolLibrary}>
+    <PickerDialog title="Choose a symbol" search={search} onSearch={(v) => { setSearch(v); setEverywhere(false); }} onClose={props.onClose}
+      extra={(
+        <div className={styles.pickerLibrary}>
           <Select value={library} onChange={(v) => { setLibrary(v); setCategory(null); }}
             options={[{ value: "", label: "This theme's" }, ...others.map((l) => ({ value: l.id, label: l.name, title: l.description }))]} />
         </div>
-      </div>
-      {recent.length > 0 && !term && (
-        <div className={styles.symbolRecent}>
-          {recent.map((ref) => cell({ ref, lib: ref.split("/")[0], sym: symbolOf(props.libraries, ref)! }))}
-        </div>
       )}
-      <div className={styles.symbolBody}>
-        {!term && (
-          <div className={styles.symbolCategories}>
-            {categories.map((c) => <div key={c} className={c === current ? styles.choiceOn : styles.choice} onClick={() => setCategory(c)}>{c}</div>)}
-          </div>
-        )}
-        <Scrollable vertical trackVisibility="scrollable" className={styles.symbolGrid}>
-          {/* Rows of eight: a wrapped flex row does not grow in Gameface. */}
-          {Array.from({ length: Math.ceil(cells.length / 8) }, (_, r) => <div key={r} className={styles.symbolCells}>{cells.slice(r * 8, r * 8 + 8)}</div>)}
-          {cells.length === 0 && (
-            <div className={styles.symbolEmpty}>
-              {term && !everywhere ? <div className={styles.chip} onClick={() => setEverywhere(true)}>Search all libraries</div>
-                : term ? "No symbol matches." : "This library has no symbols."}
-            </div>
-          )}
-        </Scrollable>
-      </div>
-    </div>
-    </div>
+      groups={[
+        { heading: arrowStyles.length > 0 ? "Symbols" : undefined, rows: symbolCategories.map((c) => ({ id: c, label: c, count: entries.filter((e) => (e.sym.category ?? "Other") === c).length })) },
+        { heading: "Arrows", rows: arrowStyles.map((s) => ({ id: arrowCategory(s.label), label: s.label })) },
+      ]}
+      category={current} onCategory={setCategory}
+      recent={recent.slice(0, 5).map((ref) => cell({ ref, lib: ref.split("/")[0], sym: symbolOf(props.libraries, ref)! }))}
+      perRow={5} cells={cells} empty={term && !everywhere ? <div className={styles.chip} onClick={() => setEverywhere(true)}>Search all libraries</div>
+        : term ? "No symbol matches." : "This library has no symbols."} />
   );
 };
 
@@ -302,38 +355,23 @@ const ShieldPicker = (props: { theme: Theme; value?: string; onPick: (network: s
     ? shields.filter(([id, s]) => (s.label ?? "").toLowerCase().includes(term) || id.toLowerCase().includes(term)).sort(byLabel)
     // Groups are alphabetical; the main plates keep the theme's order (Interstate, US route, ...).
     : category === MAIN ? shields.filter(([, s]) => !s.group) : shields.filter(([, s]) => s.group === category).sort(byLabel);
-  const cells = list.map(([id, s]) => (
-    <div key={id} className={id === props.value ? styles.shieldCellOn : styles.shieldCell} title={s.label ?? id}
-      onClick={() => { props.onPick(id); props.onClose(); }}>
-      <ThemeShieldIcon theme={props.theme} network={id} size={34} />
-      <div className={styles.shieldCaption}>{s.label ?? id}</div>
-    </div>
-  ));
+  const recent = recentShields(props.theme.id).filter((id) => props.theme.def.shields?.[id]);
+  const pick = (id: string) => { rememberShield(props.theme.id, id); props.onPick(id); props.onClose(); };
+  const cell = ([id, s]: [string, ThemeShield]) => {
+    // Wide plates are drawn lower, to stay inside their cell.
+    const size = Math.min(42, 86 / (s.aspect ?? 1));
+    return (
+      <PickerCell key={id} small on={id === props.value} name={s.label ?? id} title={s.label ?? id} onClick={() => pick(id)}>
+        <ThemeShieldIcon theme={props.theme} network={id} size={size} />
+      </PickerCell>
+    );
+  };
   return (
-    <div className={styles.confirmShade} onClick={props.onClose}>
-    <div className={`${styles.dialog} ${styles.symbolDialog}`} onClick={(e) => e.stopPropagation()}>
-      <div className={styles.dialogHeader}>
-        <div className={styles.dialogTitle}>Choose a route shield</div>
-        <div className={styles.dialogHeaderSpace} />
-        <div className={styles.dialogClose} title="Close" onClick={props.onClose} />
-      </div>
-      <div className={styles.symbolTop}>
-        <div className={styles.symbolSearch}><TextBox value={search} placeholder="Search" onChange={setSearch} /></div>
-      </div>
-      <div className={styles.symbolBody}>
-        {!term && (
-          <div className={styles.symbolCategories}>
-            {categories.map((c) => <div key={c} className={c === category ? styles.choiceOn : styles.choice} onClick={() => setCategory(c)}>{c}</div>)}
-          </div>
-        )}
-        <Scrollable vertical trackVisibility="scrollable" className={styles.symbolGrid}>
-          {/* Rows of six: a wrapped flex row does not grow in Gameface. */}
-          {Array.from({ length: Math.ceil(cells.length / 6) }, (_, r) => <div key={r} className={styles.symbolCells}>{cells.slice(r * 6, r * 6 + 6)}</div>)}
-          {cells.length === 0 && <div className={styles.symbolEmpty}>No route shield matches.</div>}
-        </Scrollable>
-      </div>
-    </div>
-    </div>
+    <PickerDialog title="Choose a route shield" search={search} onSearch={setSearch} onClose={props.onClose}
+      groups={[{ rows: categories.map((c) => ({ id: c, label: c, count: shields.filter(([, s]) => categoryOf(s) === c).length })) }]}
+      category={category} onCategory={setCategory}
+      recent={recent.slice(0, 6).map((id) => cell([id, props.theme.def.shields![id]]))}
+      perRow={6} cells={list.map(cell)} empty="No route shield matches." />
   );
 };
 
@@ -687,6 +725,9 @@ export const Designer = (props: {
   const [picking, setPicking] = useState(false);
   const [newTheme, setNewTheme] = useState(false);
   const [side, setSide] = useState<"templates" | "add">("templates");
+  // The parts are on the other side of the window from the list: they light up for a moment, also when already open.
+  const [flash, setFlash] = useState(0);
+  const showParts = () => { setSide("add"); setFlash(flash + 1); };
   const [night, setNight] = useState(false);
   const [more, setMore] = useState(false);
   const renderer = useRenderer();
@@ -717,7 +758,7 @@ export const Designer = (props: {
   // Undoing can take away the selected part.
   useEffect(() => { if (selected != null && !item) setSelected(null); }, [selected, item]);
   const update = (patch: Partial<Item>) => { if (selected != null) setDesign(updateItem(design, selected, patch)); };
-  // <insert> "first": the preset goes at the top of the sign (a panel across its top, like an E-ZPass panel).
+  // <insert> "first": the preset goes at the top of the sign (a panel across its top, like a toll pass panel).
   const add = (made: Item, insert?: "first") => {
     if (insert === "first") {
       const d = clone(design);
@@ -769,6 +810,7 @@ export const Designer = (props: {
             <TemplateLibrary templates={templates} current={design} onSaved={props.onTemplateSaved}
               onPick={(t) => props.onLoad(clone(t.design), () => setSelected(null))} onBlank={() => props.onLoad(blankFor(theme), () => setSelected(null))} />
           ) : <AddParts theme={theme} markers={markers} onAdd={add} />}
+          {flash > 0 && <div key={flash} className={styles.addFlash} />}
         </div>
 
         <div className={styles.designerCenter}>
@@ -789,17 +831,22 @@ export const Designer = (props: {
         </div>
 
         <div className={styles.designerRight}>
+          <div className={styles.partsArea}>
           <Scrollable vertical trackVisibility="scrollable" className={styles.partsScroll}>
             <PartsList design={design} selected={selected} onSelect={setSelected} labels={labels} theme={theme}
               onChange={(d, path) => { setDesign(d); setSelected(path); }} onDelete={remove} onDuplicate={duplicate} />
           </Scrollable>
+          {side === "templates" && <div className={styles.addPart} data-sb-add-part title="Pick a part on the left: it goes after the selected part, or inside a selected row or column" onClick={showParts}>
+            <PlusIcon size={0.9} /><span style={{ marginLeft: "7rem" }}>Add part</span>
+          </div>}
+          </div>
           {/* The scrollbar keeps its own space: drawn over the settings, it covered the controls at their right edge. */}
           <Scrollable vertical trackVisibility="reserve" className={styles.settingsScroll}>
           <div className={styles.settingsTitle}>{item ? kindOf(item, labels) : "Whole sign"}</div>
           {item ? (
             <>
               {item.items && (
-                <div className={styles.addInside} onClick={() => setSide("add")}><PlusIcon size={0.9} /><span style={{ marginLeft: "6rem" }}>Add a part inside</span></div>
+                <div className={styles.addInside} onClick={showParts}><PlusIcon size={0.9} /><span style={{ marginLeft: "6rem" }}>Add a part inside</span></div>
               )}
               <ItemProperties item={item} onChange={update} focusToken={focusToken} markers={markers} theme={theme} libraries={props.libraries}
                 more={more} onMore={() => setMore(!more)}

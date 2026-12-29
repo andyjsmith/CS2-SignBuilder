@@ -135,18 +135,12 @@ namespace SignBuilder.Tools
 
         private void Status()
         {
-            var replacing = m_Replacing != Entity.Null ? " (replaces the original)" : "";
             if (m_Designs.Any(m_Failed.Contains))
             {
                 m_UI.SetStatus($"{(m_Designs.Count > 1 ? "A sign" : "The sign")} could not be drawn: {m_FailedWhy}.");
                 return;
             }
-            m_UI.SetStatus(m_Mode switch
-            {
-                Mode.Posts => (m_Options.Free ? "Click to place the sign" : "Click beside a road to place the sign") + replacing + ". Right-click to stop.",
-                Mode.PickRoad => (m_Options.Free ? "Click where the gantry should stand" : "Click a road for the gantry") + replacing + ". Right-click to stop.",
-                _ => "",
-            });
+            m_UI.SetStatus("");
         }
 
         private void SetSigns(IEnumerable<JObject> designs)
@@ -255,6 +249,8 @@ namespace SignBuilder.Tools
                 case "lift":
                     m_Options.Lift = math.clamp(value, m_Options.Type == "ground" ? AssemblyBuilder.kMinGroundLift : -kMinOverheadClearance, kMaxLift);
                     break;
+                // A roadside sign's bottom edge above the ground: freely placed its base moves, else the sign on its posts.
+                case "bottom": SetValue(m_Options.Free ? "elevation" : "lift", value - GantryFactory.kGroundClearance); break;
                 case "gap": m_Options.RoadGap = math.clamp(value, m_Options.Type == "ground" ? kMinRoadGap : kMinGantryRoadGap, 30f); break;
                 case "scale": m_Options.SignScale = math.clamp(value / 100f, 0.5f, 1.7f) * LayoutOptions.kDefaultScale; break;
                 case "angle": m_Options.Angle = ((value % 360f) + 360f) % 360f; break;
@@ -315,6 +311,19 @@ namespace SignBuilder.Tools
         /// Keeps <paramref name="before"/> to go back to, if the arrangement is different now. Changes of one kind
         /// (<paramref name="key"/>) within a second of each other, such as nudges or a drag, are undone together.
         /// </summary>
+#if TESTS
+        /// <summary>What was kept to undo and undone, with the frame and time of each.</summary>
+        public readonly List<string> UndoLog = new();
+#endif
+
+        [System.Diagnostics.Conditional("TESTS")]
+        internal void LogUndo(string what)
+        {
+#if TESTS
+            UndoLog.Add($"f{UnityEngine.Time.frameCount} {UnityEngine.Time.realtimeSinceStartup:F2}s {what} undo={m_Undo.Count} redo={m_Redo.Count} lift={m_Options.Lift:F2} gap={m_Options.RoadGap:F2} scale={m_Options.SignScale:F2} roads={string.Join("+", m_Options.ExtraRoads)}");
+#endif
+        }
+
         private void Remember(Snapshot before, string key)
         {
             var same = ReferenceEquals(before.Pinned, m_Pinned) && before.Designs.SequenceEqual(m_Designs)
@@ -329,10 +338,12 @@ namespace SignBuilder.Tools
             m_UndoKey = key;
             m_UndoAt = now;
             m_Redo.Clear();
+            LogUndo("kept " + key);
         }
 
         private void GoBack(List<Snapshot> from, List<Snapshot> to)
         {
+            LogUndo((ReferenceEquals(from, m_Undo) ? "undo" : "redo") + (m_Busy ? " while busy" : ""));
             if (from.Count == 0 || m_Busy) return;
             to.Add(Now());
             var s = from[from.Count - 1];
@@ -755,9 +766,14 @@ namespace SignBuilder.Tools
             else if (snap != null && !m_Busy)
             {
                 DrawPreview(snap, key);
-                if (applyAction.WasPressedThisFrame())
+                var clicked = applyAction.WasPressedThisFrame();
+#if TESTS
+                clicked |= ClickForTest;
+                ClickForTest = false;
+#endif
+                if (clicked)
                 {
-                    if (m_Mode == Mode.Posts) Build(snap, "Placed. Click again to place another, or right-click to stop.");
+                    if (m_Mode == Mode.Posts) Build(snap, "");
                     else
                     {
                         m_Pinned = snap;

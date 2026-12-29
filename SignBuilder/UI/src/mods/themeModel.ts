@@ -59,6 +59,10 @@ export const themeOf = (themes: Theme[], design: Design): Theme | undefined =>
   themes.find((t) => t.id === (design.theme ?? "us")) ?? themes.find((t) => t.id === "us") ?? themes[0];
 
 
+/** The names of a theme's route plates, by network. */
+export const shieldLabels = (theme?: Theme): Record<string, string> =>
+  Object.fromEntries(Object.entries(theme?.def.shields ?? {}).map(([id, s]) => [id, s.label ?? id]));
+
 /**
  * The basic parts every theme has, sized and colored for the theme: text at its letter height, its first route plate,
  * a panel in its yellow (or white), a tab with exit text where the theme has exit tabs.

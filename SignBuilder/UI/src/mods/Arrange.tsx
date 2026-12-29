@@ -7,7 +7,7 @@ import { Choice, NumberBox, UndoButtons } from "./Controls";
 import { Design, SPANS, STRUCTURES, titleOf } from "./designModel";
 import { ArrowIcon, AutoIcon, BulbIcon, DuplicateIcon, EditIcon, HeightIcon, MoveIcon, SpanIcon, StructureIcon, SwapIcon, TrashIcon, WidthIcon, trussPaths } from "./Icons";
 import { SignPreview } from "./SignPreview";
-import { Theme, themeOf } from "./themeModel";
+import { Theme, shieldLabels, themeOf } from "./themeModel";
 import styles from "./SignEditor.module.scss";
 
 type Sign = { index: number; x: number; w: number; h: number; ready: boolean; mode: string; lane: number; fromRight: boolean; offset: number; raise?: number;
@@ -111,12 +111,21 @@ export const Arrange = (props: {
   const rem = useRem();
   const [selected, setSelected] = useState(0);
   const [drag, setDrag] = useState<{ index: number; x: number } | null>(null);
+  // The drawing fills the scene, whose size is only known once the game has laid it out (some frames after it first
+  // appears) and changes with the window. Nothing is drawn before that: a guess would sit off center.
   const area = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 900, h: 300 });
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const shown = !!info;
   useEffect(() => {
-    const w = area.current?.clientWidth, h = area.current?.clientHeight;
-    if (w && h && (Math.abs(w - size.w) > 1 || Math.abs(h - size.h) > 1)) setSize({ w, h });
-  });
+    const scene = area.current;
+    if (!scene) return;
+    const watch = new ResizeObserver(() => {
+      const w = scene.clientWidth, h = scene.clientHeight;
+      if (w && h) setSize((s) => (s.w === w && s.h === h ? s : { w, h }));
+    });
+    watch.observe(scene);
+    return () => watch.disconnect();
+  }, [shown]);
   // A sign just added (or duplicated) is the selected one.
   const total = info?.total ?? 0;
   const view = useRef({ min: -10, max: 10 });
@@ -153,7 +162,7 @@ export const Arrange = (props: {
   const over = Math.max(1, ...signs.map((s) => s.h / 2 + (s.raise ?? 0)));
   const under = Math.max(1, ...signs.map((s) => s.h / 2 - (s.raise ?? 0)));
   // Room for the tags: height and posts at the right, position and warnings at the top.
-  const side = 190 * rem, top = 46 * rem, roadHeight = 54 * rem, gap = 22 * rem;
+  const side = 170 * rem, top = 38 * rem, roadHeight = 46 * rem, gap = 16 * rem;
   const meter = Math.max(1, Math.min((size.w - side - 16 * rem) / (max - min), (size.h - top - roadHeight - gap) / (over + under), 46 * rem));
   const left = (size.w - side - (max - min) * meter) / 2 + 8 * rem;
   const px = (x: number) => left + (x - min) * meter;
@@ -211,7 +220,7 @@ export const Arrange = (props: {
   const free: number[] = [];
   if (!drag) {
     const edges = [info.structure[0], ...placed.flatMap((s) => [s.from, s.to]), info.structure[1]];
-    for (let i = 0; i < edges.length; i += 2) if ((edges[i + 1] - edges[i]) * meter > 42 * rem) free.push((edges[i] + edges[i + 1]) / 2);
+    for (let i = 0; i < edges.length; i += 2) if ((edges[i + 1] - edges[i]) * meter > 34 * rem) free.push((edges[i] + edges[i + 1]) / 2);
   }
 
   // A half span on a two-way road always covers the faced lanes; only a one-way road needs a side.
@@ -224,7 +233,7 @@ export const Arrange = (props: {
   const reach = current ? Math.max(0, current.h / 2 - 0.15) : 0;
   const raise = current ? Math.max(-reach, Math.min(reach, current.raise ?? 0)) : 0;
   const theme = current ? themeOf(props.themes, current.design) : undefined;
-  const labels = Object.fromEntries(Object.entries(theme?.def.shields ?? {}).map(([id, s]) => [id, s.label ?? id]));
+  const labels = shieldLabels(theme);
 
   return (
     <Dialog dock="bottom" title={info.replacing ? "Edit gantry" : "Gantry"} className={styles.arrange} onClose={() => props.onClose(unsaved)}
@@ -277,6 +286,7 @@ export const Arrange = (props: {
 
         <div className={styles.arrangeCenter}>
           <div ref={area} className={styles.scene} data-sb-scene>
+            {size.w > 0 && <>
             <svg className={styles.sceneLayer} width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`}>
               {roads.map((r, k) => (
                 <path key={`r${k}`} fill={r[2] ? "#454a50" : "#5b625f"} d={`M${px(r[0])} ${roadY} L${px(r[1])} ${roadY} L${near(r[1])} ${size.h} L${near(r[0])} ${size.h} Z`} />
@@ -297,7 +307,7 @@ export const Arrange = (props: {
               const on = k === laneAt && (snapping || centered);
               return (
                 <div key={k} className={on ? styles.laneOn : l[1] ? styles.lane : styles.laneOther} title={l[1] ? "A lane this side's signs face" : "Traffic the other way"}
-                  style={{ left: (px(l[0]) + near(l[0])) / 2 - 40 * rem + "px", top: roadY + 20 * rem + "px" }}>
+                  style={{ left: (px(l[0]) + near(l[0])) / 2 - 40 * rem + "px", top: roadY + 16 * rem + "px" }}>
                   <ArrowIcon direction={l[1] ? "up" : "down"} size={11} color={on ? "#ffd400" : "#ffffff"} />
                   {n >= 0 && <span style={{ marginLeft: "3rem" }}>{meter * 4 > 70 * rem ? `Lane ${n + 1}` : `${n + 1}`}</span>}
                 </div>
@@ -315,7 +325,7 @@ export const Arrange = (props: {
               );
             })}
             {free.map((x) => (
-              <div key={x.toFixed(2)} className={styles.addHere} title="Add a sign here" style={{ left: px(x) - 16 * rem + "px", top: beamY - 16 * rem + "px" }}
+              <div key={x.toFixed(2)} className={styles.addHere} title="Add a sign here" style={{ left: px(x) - 13 * rem + "px", top: beamY - 13 * rem + "px" }}
                 onClick={() => props.onAddSign(x)}><div className={styles.addHereText}>+</div></div>
             ))}
             {where && current && <div className={styles.whereTag}>{where}</div>}
@@ -325,7 +335,7 @@ export const Arrange = (props: {
                 {failed && <div className={styles.warnButton} onClick={() => arrange({ op: "retry" })}>Try again</div>}
               </div>
             )}
-            <div className={styles.measureTag} style={{ top: Math.max(50 * rem, Math.min(roadY - 116 * rem, beamY - 24 * rem)) + "px" }}>
+            <div className={styles.measureTag} style={{ top: Math.max(40 * rem, Math.min(roadY - 76 * rem, beamY - 24 * rem)) + "px" }}>
               <div className={styles.measureName}>{info.clear != null ? `Height (${info.clear.toFixed(1)} m clear)` : "Height"}</div>
               <div className={styles.inlineRow}>
                 <div className={styles.measureGrip} title="Drag up or down to raise or lower the gantry" onMouseDown={dragHeight}><HeightIcon size={0.9} /></div>
@@ -333,7 +343,7 @@ export const Arrange = (props: {
               </div>
             </div>
             {!info.free && (
-              <div className={styles.measureTag} style={{ top: roadY - 16 * rem + "px" }}>
+              <div className={styles.measureTag} style={{ top: roadY - 14 * rem + "px" }}>
                 <div className={styles.measureName}>Posts from the road</div>
                 <div className={styles.inlineRow}>
                   <div className={styles.measureGrip} title="Drag sideways to move the posts" onMouseDown={dragPosts}><WidthIcon size={0.9} /></div>
@@ -341,6 +351,7 @@ export const Arrange = (props: {
                 </div>
               </div>
             )}
+            </>}
           </div>
           {info.free && (
             <div className={styles.freeBar}>

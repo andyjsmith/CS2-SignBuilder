@@ -14,7 +14,7 @@ Players can make their own themes in the game, or add themes and templates as fi
    sign stands over a road in the middle, by day or by night, with its size in meters below it. Click any
    part of it, or its row in the list on the right, to select it: its settings are below the list (click
    **Whole sign** for the sign's own type, colors, width and alignment), and a small toolbar above the sign
-   moves, duplicates or deletes it. **Add part** on the left has everything a sign is built from, by picture:
+   moves, duplicates or deletes it. **Add part**, below the list, opens everything a sign is built from, by picture:
    Text, Shield, Arrow (including curved turn and split lane arrows), Symbol, Divider, Row, Column, **Chip**
    (a small colored box such as a TOLL or speed plate), **Panel** (a band across the sign's full width, at
    the top, between parts or at the bottom, like an EXIT ONLY panel) and **Exit tab** (on top of the sign, for
@@ -98,6 +98,8 @@ the test harness armed, waits for it to quit, and leaves results and screenshots
 | --- | --- |
 | `e2e` | Places every structure type, runs the arrangement, edit, template and theme checks, saves `SignBuilder_E2E` |
 | `theme-e2e` | Makes, saves, uses and deletes themes in the theme builder |
+| `place-e2e` | Places signs with clicks on the road, as a player does |
+| `panels-e2e` | The placement bar, the panel of a placed sign, and the shield and symbol pickers |
 | `features-e2e` | Undo and redo, and route markers |
 | `bugs-e2e` | Editing moved signs, saving twice, signs that cannot be drawn, LED characters |
 | `reload` | Boots into the E2E save and checks the placed structures came back |

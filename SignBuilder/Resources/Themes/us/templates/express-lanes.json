@@ -24,7 +24,7 @@
       "items": [
         {
           "type": "text",
-          "text": "ExpressToll",
+          "text": "TOLL PASS",
           "height": 10,
           "font": "RG2014D"
         }
@@ -71,7 +71,7 @@
     },
     {
       "type": "text",
-      "text": "HOV 3+ USE ExpressToll",
+      "text": "HOV 3+ USE TOLL PASS",
       "height": 10,
       "font": "RG2014D"
     }

@@ -40,6 +40,8 @@ export const startPosts = (design: object, mount: "posts" | "surface" = "posts")
 export const startGantry = (designs: object[]) => trigger(group, "startGantry", JSON.stringify({ designs }));
 /** Placement bar: free, road, rotateLeft, rotateRight, raise, lower, wider, narrower, smaller, larger. */
 export const adjust = (action: string) => trigger(group, "adjust", action);
+/** A number typed into the placement bar: "bottom", "lift", "elevation", "gap", "angle" or "scale" (percent). */
+export const setPlaceValue = (field: string, value: number) => trigger(group, "setPlaceValue", field, value);
 /** Arrangement panel operation, e.g. { op: "moveSign", index, x, snap }. */
 export const arrange = (op: object) => trigger(group, "arrange", JSON.stringify(op));
 /** Save an edited roadside sign where it stands. */

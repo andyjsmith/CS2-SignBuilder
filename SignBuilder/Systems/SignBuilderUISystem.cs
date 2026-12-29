@@ -87,6 +87,7 @@ namespace SignBuilder.Systems
                 m_Tool.BeginGantry(o["designs"] is JArray list ? list.OfType<JObject>() : Enumerable.Empty<JObject>());
             })));
             AddBinding(new TriggerBinding<string>(Group, "adjust", a => m_Tool.Adjust(a)));
+            AddBinding(new TriggerBinding<string, float>(Group, "setPlaceValue", (field, value) => m_Tool.SetValue(field, value)));
             AddBinding(new TriggerBinding<string>(Group, "arrange", json => m_Tool.Arrange(json)));
             AddBinding(new TriggerBinding<string>(Group, "savePosts", json => Guard(() =>
             {
@@ -229,6 +230,7 @@ namespace SignBuilder.Systems
             bool Pressed(string letter, UnityEngine.InputSystem.Controls.KeyControl usual) => (keyboard.FindKeyOnCurrentKeyboardLayout(letter) ?? usual).wasPressedThisFrame;
             var z = Pressed("Z", keyboard.zKey);
             if (!z && !Pressed("Y", keyboard.yKey)) return;
+            m_Tool.LogUndo("pressed");
             m_UndoKey.Update($"{++m_UndoPresses} {(z && !keyboard.shiftKey.isPressed ? "undo" : "redo")}");
         }
 

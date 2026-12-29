@@ -26,7 +26,7 @@ export const AddParts = (props: { theme?: Theme; markers: boolean; onAdd: (item:
     <div key={p.label} className={styles.tile} onClick={() => props.onAdd(p.item)}>
       <div className={styles.tileArt}>
         {p.item.type === "shield" && theme?.def.shields?.[p.item.network]?.img
-          ? <ThemeShieldIcon theme={theme} network={p.item.network} size={30} /> : <PartIcon type={p.item.type} />}
+          ? <ThemeShieldIcon theme={theme} network={p.item.network} size={26} /> : <PartIcon type={p.item.type} size={0.85} />}
       </div>
       <div className={styles.tileName}>{p.label}</div>
     </div>
@@ -41,7 +41,7 @@ export const AddParts = (props: { theme?: Theme; markers: boolean; onAdd: (item:
       <Tiles per={2} tiles={presets.map((p, i) => (
         <div key={i} className={styles.tileWide} title={p.label} onClick={() => props.onAdd(p.item, p.insert)}>
           <div className={styles.tileArtWide}>
-            <SignPreview interactive={false} maxWidth={112} maxHeight={42} padding={2}
+            <SignPreview interactive={false} maxWidth={100} maxHeight={32} padding={2}
               design={presetSign(theme!, p.item)} />
           </div>
           <div className={styles.tileName}>{p.label}</div>

@@ -28,6 +28,9 @@ namespace SignBuilder.Tools
         /// <summary>The entity under the cursor this frame.</summary>
         public Entity Hovered { get; private set; }
 
+        /// <summary>A click where the mouse is, on the next update.</summary>
+        public bool ClickForTest { get; set; }
+
         public bool Busy => m_Busy;
         public int SignCount => m_Designs.Count;
 

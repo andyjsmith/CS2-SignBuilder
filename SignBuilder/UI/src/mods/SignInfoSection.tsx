@@ -1,45 +1,64 @@
+import { useValue } from "cs2/api";
 import { getModule } from "cs2/modding";
 import { AutoNavigationScope, type NavigationDirection } from "cs2/input";
 import { Button } from "cs2/ui";
-import { duplicateSelected, editSelected, moveSelected } from "./bindings";
-import { supportLabel } from "./designModel";
+import { ReactNode, useMemo } from "react";
+import { duplicateSelected, editSelected, moveSelected, themes$ } from "./bindings";
+import { Design, supportLabel, titleOf } from "./designModel";
+import { DuplicateIcon, EditIcon, MoveIcon } from "./Icons";
+import { SignPreview } from "./SignPreview";
+import { Theme, shieldLabels, themeOf } from "./themeModel";
+import styles from "./SignEditor.module.scss";
 
 // Vanilla selected-info building blocks; plain divs if a game update moves them.
 const load = (path: string, name: string): any => {
   try { return getModule(path, name); } catch { return null; }
 };
 const InfoSection = load("game-ui/game/components/selected-info-panel/shared-components/info-section/info-section.tsx", "InfoSection");
-const InfoRow = load("game-ui/game/components/selected-info-panel/shared-components/info-row/info-row.tsx", "InfoRow");
 
 // Declared once at module level: a component declared inside another's render is a new type on every render, so
 // React would recreate these game buttons (and their focus registrations) each time the panel updates.
-const Action = (p: { label: string; onSelect: () => void }) => (
-  <div style={{ marginRight: "6rem" }}>
-    <Button variant="flat" onSelect={p.onSelect}><div style={{ padding: "4rem 10rem", fontSize: "14rem" }}>{p.label}</div></Button>
+const Action = (p: { label: string; icon: ReactNode; onSelect: () => void }) => (
+  <div className={styles.infoAction}>
+    <Button variant="flat" className={styles.infoButton} onSelect={p.onSelect}>
+      <div className={styles.infoActionLabel}>{p.icon}<div className={styles.barButtonText}>{p.label}</div></div>
+    </Button>
   </div>
 );
 
-/** Selected-object panel section for placed Sign Builder structures (C#: Systems/SignInfoSection.cs). */
-export const SignInfoSection = (props: { support?: string; signs?: number }) => {
-  const mounting = props.support ? supportLabel(props.support) : "";
-  const summary = `${mounting}${props.signs && props.signs > 1 ? `, ${props.signs} signs` : ""}`;
-  const button = (
-    // The section's focus node takes a single child: the three buttons go in one navigation scope.
-    <AutoNavigationScope direction={"horizontal" as NavigationDirection}>
-      <div style={{ padding: "6rem 0", display: "flex", flexDirection: "row" }}>
-        <Action label="Edit" onSelect={() => editSelected()} />
-        <Action label="Move" onSelect={() => moveSelected()} />
-        <Action label="Duplicate" onSelect={() => duplicateSelected()} />
+/**
+ * Selected-object panel section for placed Sign Builder structures (C#: Systems/SignInfoSection.cs): the sign (the
+ * first of a gantry's), what it stands on, and Edit, Move and Duplicate. <design>: the sign as JSON.
+ */
+export const SignInfoSection = (props: { support?: string; signs?: number; lights?: boolean; design?: string }) => {
+  const design: Design | null = useMemo(() => { try { return props.design ? JSON.parse(props.design) : null; } catch { return null; } }, [props.design]);
+  const themesJson = useValue(themes$);
+  const name = useMemo(() => {
+    if (!design) return "No signs";
+    let themes: Theme[] = [];
+    try { themes = JSON.parse(themesJson); } catch { /* plates go by their codes */ }
+    return titleOf(design, 0, shieldLabels(themeOf(themes, design)));
+  }, [design, themesJson]);
+  const signs = props.signs ?? 0;
+  const content = (
+    <div className={styles.infoSection} data-sb-info>
+      <div className={styles.infoTop}>
+        <div className={styles.infoThumb}>{design && <SignPreview design={design} interactive={false} maxWidth={136} maxHeight={86} padding={14} />}</div>
+        <div className={styles.infoTexts}>
+          <div className={styles.infoName}>{name}</div>
+          <div className={styles.infoFact}>{props.support ? supportLabel(props.support) : ""}</div>
+          <div className={styles.infoFact}>{`${signs === 1 ? "1 sign" : `${signs} signs`}, lights ${props.lights ? "on" : "off"}`}</div>
+        </div>
       </div>
-    </AutoNavigationScope>
+      {/* The section's focus node takes a single child: the three buttons go in one navigation scope. */}
+      <AutoNavigationScope direction={"horizontal" as NavigationDirection}>
+        <div className={styles.infoButtons}>
+          <Action label="Edit" icon={<EditIcon />} onSelect={() => editSelected()} />
+          <Action label="Move" icon={<MoveIcon />} onSelect={() => moveSelected()} />
+          <Action label="Duplicate" icon={<DuplicateIcon size={13} />} onSelect={() => duplicateSelected()} />
+        </div>
+      </AutoNavigationScope>
+    </div>
   );
-  if (!InfoSection || !InfoRow) {
-    return <div style={{ padding: "8rem" }}><div>{`Sign Builder: ${summary}`}</div>{button}</div>;
-  }
-  return (
-    <InfoSection disableFocus>
-      <InfoRow left="Sign Builder" right={summary} uppercase />
-      <InfoRow left={button} />
-    </InfoSection>
-  );
+  return InfoSection ? <InfoSection disableFocus>{content}</InfoSection> : content;
 };

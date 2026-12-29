@@ -245,6 +245,14 @@ namespace SignBuilder.Assemblies
             return before;
         }
 
+        /// <summary>Whether the game has set up the prefab's entity. Spawning one that is not crashes the game.</summary>
+        public bool Ready(StaticObjectPrefab prefab)
+        {
+            var em = m_World.EntityManager;
+            var entity = m_PrefabSystem.GetEntity(prefab);
+            return em.HasComponent<ObjectData>(entity) && em.GetComponentData<ObjectData>(entity).m_Archetype.Valid;
+        }
+
         public void Spawn(StaticObjectPrefab prefab, float3 position, quaternion rotation)
         {
             var em = m_World.EntityManager;

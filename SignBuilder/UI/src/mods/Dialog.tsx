@@ -12,31 +12,9 @@ const load = (path: string, name: string): any => {
 const FocusRoot = load("game-ui/common/focus/focus-root.tsx", "FocusRoot");
 const ActiveFocusDiv = load("game-ui/common/focus/focus-div.tsx", "ActiveFocusDiv");
 
-/**
- * A floating dialog in the game's style, positioned with CSS so it appears in place on its first frame: centered on
- * the screen, near the top, or docked just above the game's bottom toolbar (its height is the game's --toolbarHeight). The title bar
- * drags it and can carry controls of its own (<header>).
- */
-/** The dialog box, as the game's panels build theirs: its own focus tree holding one focusable panel. */
-const Focusable = (p: { className: string; style: any; children: ReactNode }) =>
-  FocusRoot && ActiveFocusDiv ? (
-    <FocusRoot><ActiveFocusDiv className={p.className} style={p.style}>{p.children}</ActiveFocusDiv></FocusRoot>
-  ) : (
-    <div className={p.className} style={p.style}>{p.children}</div>
-  );
-
-export const Dialog = (props: {
-  title: string;
-  onClose: () => void;
-  dock: "center" | "bottom" | "top";
-  className?: string;
-  header?: ReactNode;
-  /** Small buttons at the right end of the title bar (undo and redo). */
-  tools?: ReactNode;
-  children: ReactNode;
-}) => {
+/** Moves a dialog with the mouse: where it is, from its own place, and the mousedown handler of the part it is dragged by. */
+export const useDialogDrag = () => {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
-
   const startDrag = (e: any) => {
     const startX = e.clientX - offset.x;
     const startY = e.clientY - offset.y;
@@ -48,11 +26,37 @@ export const Dialog = (props: {
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", onUp);
   };
+  return { offset, startDrag };
+};
+
+/**
+ * A floating dialog in the game's style, positioned with CSS so it appears in place on its first frame: centered on
+ * the screen or docked just above the game's bottom toolbar (its height is the game's --toolbarHeight). The title bar
+ * drags it and can carry controls of its own (<header>).
+ */
+/** The dialog box, as the game's panels build theirs: its own focus tree holding one focusable panel. */
+export const DialogBox = (p: { className: string; style: any; children: ReactNode }) =>
+  FocusRoot && ActiveFocusDiv ? (
+    <FocusRoot><ActiveFocusDiv className={p.className} style={p.style}>{p.children}</ActiveFocusDiv></FocusRoot>
+  ) : (
+    <div className={p.className} style={p.style}>{p.children}</div>
+  );
+
+export const Dialog = (props: {
+  title: string;
+  onClose: () => void;
+  dock: "center" | "bottom";
+  className?: string;
+  header?: ReactNode;
+  /** Small buttons at the right end of the title bar (undo and redo). */
+  tools?: ReactNode;
+  children: ReactNode;
+}) => {
+  const { offset, startDrag } = useDialogDrag();
 
   return (
-    <div className={{ center: styles.dockCenter, bottom: styles.dockBottom, top: styles.dockTop }[props.dock]}>
-      {props.dock === "top" && <div className={styles.dockTopSpacer} />}
-      <Focusable className={`${styles.dialog} ${props.className ?? ""}`} style={{ left: offset.x + "px", top: offset.y + "px" }}>
+    <div className={props.dock === "center" ? styles.dockCenter : styles.dockBottom}>
+      <DialogBox className={`${styles.dialog} ${props.className ?? ""}`} style={{ left: offset.x + "px", top: offset.y + "px" }}>
         {/* One navigation scope for everything focusable in the box: the panel accepts a single child, and the title
             bar can carry inputs too. */}
         <AutoNavigationScope>
@@ -67,7 +71,7 @@ export const Dialog = (props: {
         </div>
         {props.children}
         </AutoNavigationScope>
-      </Focusable>
+      </DialogBox>
     </div>
   );
 };

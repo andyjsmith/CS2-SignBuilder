@@ -1,7 +1,7 @@
 import { useRem } from "cs2/utils";
 import { ReactNode, useMemo, useState } from "react";
 import { Design, getItem, kindOf } from "./designModel";
-import { ArrowIcon, DuplicateIcon, MoonIcon, SunIcon, TrashIcon } from "./Icons";
+import { DuplicateIcon, MoonIcon, SunIcon, TrashIcon, TriangleIcon } from "./Icons";
 import { SignBox, SignPreview } from "./SignPreview";
 import { isMarkers } from "./themeModel";
 import styles from "./SignEditor.module.scss";
@@ -25,7 +25,7 @@ export const Stage = (props: {
   const rem = useRem();
   const [fit, setFit] = useState<SignBox | null>(null);
   const [at, setAt] = useState<number | null>(null);
-  const inset = useMemo(() => ({ left: 75 * rem, right: 75 * rem, top: 112 * rem, bottom: 150 * rem }), [rem]);
+  const inset = useMemo(() => ({ left: 60 * rem, right: 60 * rem, top: 92 * rem, bottom: 110 * rem }), [rem]);
   const item = selected != null ? getItem(design, selected) : null;
   const posts = isMarkers(design) ? [0.5] : [0.2, 0.8];
   const meters = (pixels: number) => (fit ? (pixels / fit.ppi) * METERS_PER_INCH : 0);
@@ -62,10 +62,10 @@ export const Stage = (props: {
         <div className={props.night ? styles.segmentOn : styles.segment} title="By night" onClick={() => props.onNight(true)}><MoonIcon /></div>
       </div>
       {fit && item && (
-        <div className={styles.stageTools} style={{ left: Math.max(130 * rem, (at ?? fit.x + fit.w / 2)) - 120 * rem + "px", top: fit.y - 52 * rem + "px" }}>
+        <div className={styles.stageTools} style={{ left: Math.max(115 * rem, (at ?? fit.x + fit.w / 2)) - 107 * rem + "px", top: fit.y - 44 * rem + "px" }}>
           <div className={styles.stageToolsName}>{kindOf(item)}</div>
-          {tool("Move earlier", <ArrowIcon direction="up" size={15} />, () => props.onMove(-1), moves(-1))}
-          {tool("Move later", <ArrowIcon direction="down" size={15} />, () => props.onMove(1), moves(1))}
+          {tool("Move earlier", <TriangleIcon up />, () => props.onMove(-1), moves(-1))}
+          {tool("Move later", <TriangleIcon />, () => props.onMove(1), moves(1))}
           {tool("Duplicate this part", <DuplicateIcon size={14} />, props.onDuplicate)}
           {tool("Delete this part", <TrashIcon size={14} />, props.onDelete)}
         </div>

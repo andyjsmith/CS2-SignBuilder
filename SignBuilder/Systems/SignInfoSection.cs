@@ -1,7 +1,11 @@
+using System.Linq;
 using Colossal.Entities;
 using Colossal.UI.Binding;
 using Game.Prefabs;
 using Game.UI.InGame;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SignBuilder.Core;
 using SignBuilder.Assemblies;
 using SignBuilder.Tools;
 using Unity.Entities;
@@ -9,8 +13,8 @@ using Unity.Entities;
 namespace SignBuilder.Systems
 {
     /// <summary>
-    /// A section in the game's selected-object panel for placed Sign Builder structures, with an
-    /// "Edit in Sign Builder" button (UI: SignInfoSection.tsx). Clicking a sign with the normal
+    /// A section in the game's selected-object panel for placed Sign Builder structures, with a
+    /// picture of the sign and Edit, Move and Duplicate buttons (UI: SignInfoSection.tsx). Clicking a sign with the normal
     /// selection tool is the natural way to find it again, so editing starts from there.
     /// </summary>
     public partial class SignInfoSection : InfoSectionBase
@@ -57,6 +61,11 @@ namespace SignBuilder.Systems
             writer.Write(m_Record?.Support ?? "");
             writer.PropertyName("signs");
             writer.Write(m_Record?.Designs?.Count ?? 0);
+            writer.PropertyName("lights");
+            writer.Write(m_Record?.Context?.Options?.Lights ?? false);
+            // The (first) sign, for its picture and name.
+            writer.PropertyName("design");
+            writer.Write(m_Record?.Designs?.FirstOrDefault() is JObject design ? Formats.Versioned((JObject)design.DeepClone()).ToString(Formatting.None) : "");
         }
 
         internal void EditSelected()

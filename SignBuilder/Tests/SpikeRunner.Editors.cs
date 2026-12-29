@@ -112,7 +112,8 @@ namespace SignBuilder.Tests
             yield return Shot("designer_templates");
             yield return Ask(ui, EditorBoxes, "editors.designer.templates");
             Run("window.__signBuilderSelect('1.1');");
-            Run(ClickText + "clickText('Add part');");
+            Run(ClickOn + "clickOn('[data-sb-add-part]');");
+            yield return Shot("designer_add_lit", 0.3f);
             yield return Shot("designer_add", 2.5f);
             yield return Ask(ui, EditorBoxes, "editors.designer.add");
             Check("editors.designer.tiles", (string)Report(ui)["tiles"] is { } tiles && tiles.StartsWith("3 3 1 3 2") && (int?)Report(ui)["bent"] == 0, "three tiles to a row, each row level");
@@ -161,6 +162,10 @@ namespace SignBuilder.Tests
         {
             ui.SetEditorOpen(true);
             tool.ArrangeForTest(spot.edge, spot.t, new List<JObject> { Template("guide-exit-tab"), Template("guide-exit-only") }, Options("doubleTruss", "span"));
+            // Every frame from the first: the drawing has the size of its scene (it once started at a guessed size, off center).
+            Run("var f = window.__sbFrames = { drawn: 0, wrong: 0, sizes: [] }, until = Date.now() + 6000; (function look() { var s = document.querySelector('[data-sb-scene]'), d = s && s.querySelector('svg');" +
+                " if (d) { var a = s.clientWidth + 'x' + s.clientHeight, b = d.getAttribute('width') + 'x' + d.getAttribute('height'); f.drawn++; if (a !== b) f.wrong++; if (f.sizes.indexOf(a + ' ' + b) < 0) f.sizes.push(a + ' ' + b); }" +
+                " if (Date.now() < until) requestAnimationFrame(look); })();");
             yield return WaitArrange(tool, ui);
             var snap = new RoadProbe(World.DefaultGameObjectInjectionWorld.EntityManager, m_Runtime.PrefabSystem).SnapAt(spot.edge, spot.t);
             var fwd = snap.Tangent * snap.MainDirection;
@@ -169,6 +174,8 @@ namespace SignBuilder.Tests
             float X(int i) => (float)Info()["signs"][i]["x"];
             float W(int i) => (float)Info()["signs"][i]["w"];
             yield return Shot("gantry", 3f);
+            yield return Ask(ui, "return window.__sbFrames;", "editors.gantry.firstFrames");
+            Check("editors.gantry.sceneSize", (int?)Report(ui)["drawn"] > 0 && (int?)Report(ui)["wrong"] == 0, "the drawing fits its scene from the first frame");
             yield return Ask(ui, EditorBoxes, "editors.gantry.boxes");
             SpikeReport.Set("editors.gantry.start", $"road=\"{Info()["road"]}\" clear={Info()["clear"]} {Arrangement(ui)}");
             Check("editors.gantry.road", !string.IsNullOrEmpty((string)Info()["road"]) && (float)Info()["clear"] > 4f, "the road's name and the room under the signs");

@@ -235,6 +235,8 @@ waits up to 5 minutes for it to start, and kills it after 10 minutes at most.
 | `ui-e2e`     | The designer: opening it and switching between parts, with the worst frame time of each; its layout; half-span gantries on two-way, one-way and divided roads (posts against the road center and edges, removed again). About 3 minutes                                                                                                                                                                      |
 | `led-e2e` | An LED board and a lit roadside LED sign: their light states by day and at night, with screenshots. About 3 minutes |
 | `theme-e2e` | The theme builder: a blank theme with its own font, artwork, color and template, saved, reopened and used on gantries; changed artwork; a copy of the US theme; deleting both. About 3 minutes |
+| `place-e2e` | Signs placed through the placement tool, with the game's own road picking and a click inside the tool's update (placing from test code misses what only happens there). About 3 minutes |
+| `panels-e2e` | The placement bar (numbers typed into it, its buttons, each kind of sign), the panel of a placed sign, and the shield and symbol pickers. About 2 minutes |
 | `editors-e2e` | The designer and the gantry editor used with the mouse: toolbar, adding parts, dragging signs, height and posts, + on the beam, a sign's own size kept through a build; screenshots of each state; and the other modes' tests of these two windows. About 8 minutes |
 | `features-e2e` | Undo and redo in the designer and on a gantry (buttons, Ctrl+Z, Ctrl+Y), and route marker signs designed and placed. About 3 minutes |
 | `bugs-e2e` | Editing signs moved the way Move It does, saving twice, closing while saving, signs that cannot be drawn, a renderer that did not start, LED characters. `scripts/run-bugs.sh` goes on to load a city with a damaged library, without library and theme, and with the theme back (four game starts; it damages `assemblies.json`, so back it up) |
@@ -250,6 +252,9 @@ waits up to 5 minutes for it to start, and kills it after 10 minutes at most.
 Results go to `ModsData/SignBuilder/spike/results.json`, with screenshots next to it. The game's `Logs/UI.log`
 shows UI errors (focus errors included). `Logs/SignBuilder.Mod.log` has Sign Builder's own log: bake timings and
 long frames.
+
+A crash inside the game leaves no stack trace, since its jobs are compiled by Burst. Run the same test with
+`SPIKE_GAME_ARGS=--burst-disable-compilation` set: the crash becomes an exception with a stack trace in `Player.log`.
 
 For the renderer alone, open `Resources/Renderer/preview.html` in a desktop browser (served over HTTP, so the
 fonts load).

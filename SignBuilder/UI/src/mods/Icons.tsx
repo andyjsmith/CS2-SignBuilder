@@ -41,9 +41,19 @@ export const ThemeArrowIcon = (props: {
 };
 
 /** A library symbol in a square <size> (legend-colored parts in <color>). */
-export const SymbolIcon = (props: { symbol?: LibrarySymbol; size?: number; color?: string }) => {
+export const SymbolIcon = (props: { symbol?: LibrarySymbol; size?: number; color?: string; /** As large as fits this box, instead of in a square. */ fit?: { w: number; h: number } }) => {
   const size = props.size ?? 28;
   const sym = props.symbol;
+  if (sym && props.fit) {
+    const [x, y, w, h] = sym.viewBox, k = Math.min(props.fit.w / w, props.fit.h / h);
+    return (
+      <svg width={w * k + "rem"} height={h * k + "rem"} viewBox={[x, y, w, h].join(" ")}>
+        {sym.parts.map((p, i) => (
+          <path key={i} d={p.d} fill={p.fill === "currentColor" ? props.color ?? "#ffffff" : p.fill} transform={p.transform} fillRule={p.rule as any} />
+        ))}
+      </svg>
+    );
+  }
   if (!sym) return <svg width={size + "rem"} height={size + "rem"} />;
   const v = sym.viewBox, s = Math.max(v[2], v[3]);
   return (
@@ -156,6 +166,11 @@ export const FolderIcon = lines(18, 16, "M2 13.5 V2.5 H7 L9 4.5 H16 V13.5 Z");
 export const PlusIcon = lines(16, 16, "M8 2 V14 M2 8 H14");
 export const WidthIcon = lines(20, 20, "M2 10 H18", "M6 6 L2 10 L6 14", "M14 6 L18 10 L14 14");
 export const HeightIcon = lines(20, 20, "M10 2 V18", "M6 6 L10 2 L14 6", "M6 14 L10 18 L14 14");
+/** A plain triangle: moves a part up or down the list (an arrow would look like one for the sign). */
+export const TriangleIcon = (props: { up?: boolean }) => (
+  <svg width="11rem" height="11rem" viewBox="0 0 12 12"><path d={props.up ? "M6 2 L11.5 10 L0.5 10 Z" : "M6 10 L11.5 2 L0.5 2 Z"} fill="#ffffff" /></svg>
+);
+
 export const CaretIcon = (props: { up?: boolean }) => svg(12, 8, <path d={props.up ? "M1 7 L6 2 L11 7" : "M1 1 L6 6 L11 1"} {...LINE} strokeWidth={2} />);
 export const BulbIcon = (props: { on?: boolean }) => svg(16, 16, (
   <>
@@ -206,8 +221,23 @@ export const PlaceIcon = (props: { kind: "gantry" | "roadside" | "prop" }) => {
   const sign = (x: number, y: number, w: number, h: number) => <rect x={x} y={y} width={w} height={h} rx="1.5" {...LINE} fill={GREEN} />;
   return svg(44, 34, props.kind === "gantry"
     ? <><path d="M4 33 V7 H40 V33 M4 12 H40" {...LINE} />{sign(11, 3, 10, 13)}{sign(24, 3, 10, 13)}</>
-    : props.kind === "roadside" ? <><path d="M15 20 V33 M29 20 V33" {...LINE} />{sign(8, 3, 28, 17)}</> : sign(7, 8, 30, 18), 0.8);
+    : props.kind === "roadside" ? <><path d="M15 20 V33 M29 20 V33" {...LINE} />{sign(8, 3, 28, 17)}</> : sign(7, 8, 30, 18), 0.58);
 };
+
+/** Placing beside a road, or anywhere. */
+export const SnapIcon = () => svg(44, 28, (
+  <>
+    <path d="M4 26 L12 5 M26 26 L20 5" {...LINE} strokeWidth={2} /><path d="M15.500 24 L16 18 M16 13 V9" {...LINE} />
+    <rect x="31" y="6" width="10" height="7" rx="1" {...LINE} fill={GREEN} /><path d="M36 13 V26" {...LINE} /><path d="M27 21 H33" {...LINE} stroke={YELLOW} />
+  </>
+));
+export const FreePlaceIcon = () => svg(44, 28, (
+  <>
+    <ellipse cx="22.5" cy="21" rx="15" ry="5" {...LINE} stroke={YELLOW} />
+    <rect x="17" y="3" width="11" height="7" rx="1" {...LINE} fill={GREEN} /><path d="M22.5 10 V20" {...LINE} />
+  </>
+));
+export const SearchIcon = () => svg(16, 16, <><circle cx="7" cy="7" r="4.5" {...LINE} /><path d="M10.5 10.5 L14 14" {...LINE} /></>);
 
 /** The members of a truss between two heights, as path data: the chords, and the diagonals. */
 export const trussPaths = (x0: number, x1: number, y0: number, y1: number): [string, string] => {
@@ -220,8 +250,8 @@ export const trussPaths = (x0: number, x1: number, y0: number, y1: number): [str
 /** A gantry's structure type. */
 export const StructureIcon = (props: { type: string }) => {
   const stroke = { ...LINE, strokeWidth: 1.8 };
-  if (props.type === "curved") return svg(56, 28, <path d="M4 26 V13 Q4 5 12 5 H44 Q52 5 52 13 V26" {...stroke} strokeWidth={2.5} />);
-  if (props.type === "straight") return svg(56, 28, <path d="M4 26 V8 H52 V26" {...stroke} strokeWidth={2.5} />);
+  if (props.type === "curved") return svg(56, 28, <path d="M4 26 V13 Q4 5 12 5 H44 Q52 5 52 13 V26" {...stroke} strokeWidth={2.5} />, 0.85);
+  if (props.type === "straight") return svg(56, 28, <path d="M4 26 V8 H52 V26" {...stroke} strokeWidth={2.5} />, 0.85);
   const [chords, web] = trussPaths(4, 52, 8, 15);
   return svg(56, 28, (
     <>
@@ -229,7 +259,7 @@ export const StructureIcon = (props: { type: string }) => {
       <path d={chords} {...stroke} /><path d={web} {...stroke} strokeWidth={1.3} />
       {props.type === "doubleTruss" && <path d="M4 5 H52" {...stroke} stroke="rgba(255, 255, 255, 0.5)" />}
     </>
-  ));
+  ), 0.85);
 };
 
 /** How far a gantry reaches over the road. */
@@ -239,4 +269,4 @@ export const SpanIcon = (props: { span: string; left?: boolean }) => svg(56, 28,
     <path d={props.span === "span" ? "M5 26 V6 H51 V26" : props.span === "half" ? (props.left ? "M5 26 V6 H28 V26" : "M28 26 V6 H51 V26") : props.left ? "M5 26 V6 H34" : "M51 26 V6 H22"}
       {...LINE} strokeWidth={2.2} />
   </>
-));
+), 0.85);

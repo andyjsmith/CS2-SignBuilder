@@ -44,7 +44,7 @@ export const TemplateLibrary = (props: { templates: Template[]; current: Design;
             {row.map((t) => (
               <div key={t.id} className={props.current.id && props.current.id === t.design.id ? styles.cardOn : styles.card} onClick={() => props.onPick(t)}>
                 <div className={styles.thumb}>
-                  <SignPreview design={t.design} interactive={false} maxWidth={118} maxHeight={78} padding={14} />
+                  <SignPreview design={t.design} interactive={false} maxWidth={106} maxHeight={66} padding={12} />
                 </div>
                 <div className={styles.cardName} title={t.name}>{t.name}</div>
                 {!t.builtIn && <div className={styles.cardBadge} title="Your template"><PencilIcon /></div>}

@@ -501,6 +501,7 @@ namespace SignBuilder.Assemblies
                 onError($"Could not render the sign: {SignBuilderRuntime.Baker.LastError}");
                 yield break;
             }
+            yield return OutsideGameUpdate;
 
             AssemblyRecord record;
             AssemblyPlacement placement;
@@ -531,13 +532,24 @@ namespace SignBuilder.Assemblies
             // Let PrefabInitializeSystem create the prefab's entity data before spawning.
             for (var i = 0; i < 10; i++) yield return null;
             var runtime = new RuntimePrefabs();
-            if (runtime.PrefabSystem.TryGetPrefab(new PrefabID(nameof(StaticObjectPrefab), record.PrefabName), out var created))
+            if (!runtime.PrefabSystem.TryGetPrefab(new PrefabID(nameof(StaticObjectPrefab), record.PrefabName), out var created)
+                || !runtime.Ready((StaticObjectPrefab)created))
             {
-                SignBuilderRuntime.Mark("build: placing the object");
-                runtime.Spawn((StaticObjectPrefab)created, placement.Origin, placement.Rotation);
+                Mod.log.Error($"{record.PrefabName} was not placed: the game has not set up its prefab");
+                onError("Building the sign failed: the game did not accept it.");
+                yield break;
             }
+            SignBuilderRuntime.Mark("build: placing the object");
+            runtime.Spawn((StaticObjectPrefab)created, placement.Origin, placement.Rotation);
             onDone(record, placement);
         }
+
+        /// <summary>
+        /// Yield this before registering a prefab: the coroutine then goes on after the game's update instead of inside it
+        /// (a tool's click). The game sets up prefabs marked Created early in its update and clears the marks of all there
+        /// are at its end: one registered in between is never set up, and placing it crashes the game.
+        /// </summary>
+        private static readonly object OutsideGameUpdate = null;
 
         /// <summary>
         /// Creates the mesh and materials of <paramref name="record"/> in the mod's asset database, registers
@@ -649,6 +661,7 @@ namespace SignBuilder.Assemblies
                 onDone(false);
                 yield break;
             }
+            yield return OutsideGameUpdate;
             try
             {
                 var support = GantryFactory.FromSpec(record.SupportSpec);

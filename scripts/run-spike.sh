@@ -4,7 +4,7 @@
 #
 #   scripts/run-spike.sh [mode] [save-guid]
 #     mode       "full" (default) runs every spike test; "smoke" only loads, screenshots and quits;
-#                "phase1" runs the Phase 1 batch; "e2e" the full end-to-end tests; "led-e2e" LED glow by day and night; "movesave" then "moveload" (with the save's guid) check signs moved the way Move It does survive a fresh-boot load; "despawnsave" then "despawnload" / "despawnload2" (with SignBuilder_Despawn.guid / SignBuilder_Despawn2.guid) check signs on raised roads and removed structures survive a reload; "fade" auto exposure and screen brightness around placement previews; "symbols-e2e" symbol libraries, the symbol picker and symbol signs; "shields-e2e" the US state and Canadian provincial route shields in the designer and on gantries; "theme-e2e" the theme builder: making, saving, using and deleting a theme; "editors-e2e" the designer and the gantry editor, used with the mouse; "features-e2e" undo and redo, and route markers; "bugs-e2e" editing moved signs, saving twice, failed renders and LED characters ("bugsave-e2e" then "bugsload": scripts/run-bugs.sh); "ui-e2e" only the designer
+#                "phase1" runs the Phase 1 batch; "e2e" the full end-to-end tests; "led-e2e" LED glow by day and night; "movesave" then "moveload" (with the save's guid) check signs moved the way Move It does survive a fresh-boot load; "despawnsave" then "despawnload" / "despawnload2" (with SignBuilder_Despawn.guid / SignBuilder_Despawn2.guid) check signs on raised roads and removed structures survive a reload; "fade" auto exposure and screen brightness around placement previews; "symbols-e2e" symbol libraries, the symbol picker and symbol signs; "shields-e2e" the US state and Canadian provincial route shields in the designer and on gantries; "theme-e2e" the theme builder: making, saving, using and deleting a theme; "editors-e2e" the designer and the gantry editor, used with the mouse; "place-e2e" signs placed with the mouse, as a player does; "features-e2e" undo and redo, and route markers; "bugs-e2e" editing moved signs, saving twice, failed renders and LED characters ("bugsave-e2e" then "bugsload": scripts/run-bugs.sh); "ui-e2e" only the designer
 #                UI tests (a couple of minutes); "debug" bakes one sign and idles with the UI
 #                DevTools on localhost:9444 (create spike/done.flag to quit early).
 #     save-guid  SaveGameMetadata guid to load (-startGame=...); omit for the ModTest save (or the last save on a
@@ -33,7 +33,7 @@ printf '%s' "$mode" > "$user_dir/ModsData/SignBuilder/spike.flag"
 extra=""
 # Not for theme-e2e and editors-e2e: developer mode reloads the whole UI when a watched file changes (the Road Builder
 # mod's thumbnails, after a city loads), which drops an unsaved theme or design.
-[[ "$mode" == "debug" || "$mode" == "uitest" || ( "$mode" == *e2e* && "$mode" != "theme-e2e" && "$mode" != "editors-e2e" ) ]] && extra=" -uiDeveloperMode"
+[[ "$mode" == "debug" || "$mode" == "uitest" || ( "$mode" == *e2e* && "$mode" != "theme-e2e" && "$mode" != "editors-e2e" && "$mode" != "place-e2e" && "$mode" != "panels-e2e" ) ]] && extra=" -uiDeveloperMode"
 # Without a save id, load the test save (its id is recorded by the previous run): "continue" would load whatever
 # was played last, and the harness refuses to run in any city but the test one.
 guid_file="$user_dir/ModsData/SignBuilder/test-save.guid"
@@ -44,7 +44,13 @@ else
   printf -- '-continuelastsave -noSplash%s' "$extra" > "$user_dir/runOnce.txt"
 fi
 
-cmd.exe //c start "" "steam://rungameid/949230"
+# SPIKE_GAME_ARGS: more arguments for the game itself, e.g. --burst-disable-compilation (a crash in one of the game's
+# jobs then shows as an exception with a stack trace in Player.log).
+if [[ -n "${SPIKE_GAME_ARGS:-}" ]]; then
+  "/c/Program Files (x86)/Steam/steam.exe" -applaunch 949230 $SPIKE_GAME_ARGS > /dev/null 2>&1 &
+else
+  cmd.exe //c start "" "steam://rungameid/949230"
+fi
 echo "Launched (mode=$mode, save=${save:-last}); waiting for the game to quit..."
 
 # Steam can hold the launch (e.g. a cloud save conflict to confirm): wait up to 5 minutes for the game to start.

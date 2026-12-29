@@ -207,6 +207,13 @@ namespace SignBuilder.Assemblies
             foreach (var record in built)
             {
                 if (!m_PrefabSystem.TryGetPrefab(new PrefabID(nameof(StaticObjectPrefab), record.PrefabName), out var prefab)) continue;
+                if (!runtime.Ready((StaticObjectPrefab)prefab))
+                {
+                    // The saved objects stay as they are: the next load tries again.
+                    Mod.log.Error($"{record.PrefabName} was not restored: the game has not set up its prefab");
+                    failed++;
+                    continue;
+                }
                 foreach (var orphan in OrphansOf(record.PrefabName))
                 {
                     var t = EntityManager.GetComponentData<Game.Objects.Transform>(orphan);

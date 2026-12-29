@@ -28,6 +28,7 @@ export const SPANS = [
 /** Summary for a support id such as "curved/cantilever/left" or "ground". */
 export function supportLabel(id: string): string {
   if (id === "ground") return "Roadside posts";
+  if (id === "surface") return "Prop, no posts";
   const [type, span, side] = id.split("/");
   const t = STRUCTURES.find((x) => x.id === type)?.label ?? type;
   const s = SPANS.find((x) => x.id === span)?.label.toLowerCase() ?? span ?? "";
